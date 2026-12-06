@@ -1,0 +1,9 @@
+# Gray World with the leaf mask fixed from the image as captured (open check from the midterm).
+# Plain Gray World (illum_grayworld.yaml) also changes the hue-gated leaf mask (mean mask 83% -> 39% of the image),
+# so its effect could not be read as colour normalisation alone. Here the mask comes from the un-normalised image and
+# only the features are computed on the Gray World image. Separate work/results dirs; the cache key includes
+# preprocess, so features are re-extracted.
+preprocess:
+  illumination:
+    method: grayworld
+  illumination_mask: original

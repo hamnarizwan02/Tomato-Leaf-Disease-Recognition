@@ -1,0 +1,19 @@
+<section id="stable">
+<p class="eyebrow">FEATURE-LEVEL EXPLANATION</p>
+<h2>24 of 205 features mean the same thing everywhere</h2>
+<div class="row">
+<div class="col">
+<p>A feature is <b>source-stable</b> if its effect (AUC − 0.5, diseased vs healthy) has a bootstrap 95% interval that excludes zero, with the same sign, in at least 6 of 7 sources. No model is involved.</p>
+<table class="t" style="margin-top:16px;">
+<tr><th style="width:55%;">Family</th><th style="width:45%;">Stable</th></tr>
+<tr><td>Leaf-relative lesion</td><td>8 of 20</td></tr>
+<tr><td>K-means colour words</td><td>8 of 56</td></tr>
+<tr><td>Hand-crafted</td><td>7 of 105</td></tr>
+<tr><td>CLIP concepts</td><td>1 of 24</td></tr>
+</table>
+</div>
+<img class="fig" src="/_blob/1c4b01661997ff4351c6f9d35fd30cdc" alt="The 24 k-means colour words as swatches ordered by effect; browns, olives and ochres are linked to disease, greens to health" style="width:860px; height:503px;">
+</div>
+<p class="foot">Stable: yellow and non-green share of the leaf, lesion colour shift, largest spot size, and brown, olive and ochre colour words.</p>
+<aside>The k-means codebook is learned without labels, yet its stable words can be shown as colour swatches, which makes the colour signal visible. Green words have negative effects that are not stable across sources.</aside>
+</section>

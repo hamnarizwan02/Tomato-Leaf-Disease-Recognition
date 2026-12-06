@@ -1,0 +1,13 @@
+set,class,recall_mean_over_sources,n_sources
+clip,early_blight,0.4000960329992587,6
+clip,late_blight,0.4859725212167308,6
+clip,septoria_leaf_spot,0.6269402246930174,6
+clip,leaf_mold,0.5326242141740718,5
+clip,yellow_leaf_curl_virus,0.5763451768357429,5
+clip,healthy,0.6020294363316547,8
+hand+lesion,early_blight,0.14815024581153613,6
+hand+lesion,late_blight,0.31196652292834703,6
+hand+lesion,septoria_leaf_spot,0.31964584797023504,6
+hand+lesion,leaf_mold,0.3488919363812875,5
+hand+lesion,yellow_leaf_curl_virus,0.4889590242043072,5
+hand+lesion,healthy,0.45507264050412577,8

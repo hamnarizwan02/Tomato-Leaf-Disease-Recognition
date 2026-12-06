@@ -91,7 +91,7 @@ mobile disease diagnostics," arXiv:1511.08060, 2015.
 [2] S. P. Mohanty, D. P. Hughes, and M. Salathé, "Using deep learning for image-based plant disease detection,"
 Frontiers in Plant Science, vol. 7, art. 1419, 2016, doi:10.3389/fpls.2016.01419.
 [3] K. P. Ferentinos, "Deep learning models for plant disease detection and diagnosis," Computers and Electronics in
-Agriculture, vol. 145, pp. 311–318, 2018.
+Agriculture, vol. 145, pp. 311–318, 2018, doi:10.1016/j.compag.2018.01.009.
 [4] J. G. A. Barbedo, "Factors influencing the use of deep learning for plant disease recognition," Biosystems
 Engineering, vol. 172, pp. 84–91, 2018, doi:10.1016/j.biosystemseng.2018.05.013.
 [5] M. A. Noyan, "Uncovering bias in the PlantVillage dataset," arXiv:2206.04374, 2022.
@@ -99,15 +99,15 @@ Engineering, vol. 172, pp. 84–91, 2018, doi:10.1016/j.biosystemseng.2018.05.01
 detection," in Proc. ACM IKDD CoDS and COMAD, 2020, pp. 249–253, doi:10.1145/3371158.3371196.
 [7] M. Gehlot, R. K. Saxena, and G. C. Gandhi, "'Tomato-Village': a dataset for end-to-end tomato disease detection in
 a real-world environment," Multimedia Systems, vol. 29, pp. 3305–3328, 2023, doi:10.1007/s00530-023-01158-y.
-[8] T. Wei, Z. Chen, Z. Huang, and X. Yu, "Benchmarking in-the-wild multimodal disease recognition and a versatile
-baseline," in Proc. 32nd ACM Int. Conf. Multimedia (MM '24), 2024, pp. 1593–1601, doi:10.1145/3664647.3680599.
+[8] T. Wei, Z. Chen, Z. Huang, and X. Yu, "Benchmarking in-the-wild multimodal plant disease recognition and a
+versatile baseline," in Proc. 32nd ACM Int. Conf. Multimedia (MM '24), 2024, pp. 1593–1601, doi:10.1145/3664647.3680599.
 [9] M. N. Malik, S. H. Ali, and H. Ali, "Tomato leaf disease classification dataset in Pakistan," Mendeley Data, v2,
 2026, doi:10.17632/3mbnb82mxd.2.
 [10] P. Bapari, M. Z. R. Zitu, and M. Ummehani, "A high-resolution image dataset of tomato (Solanum lycopersicum) leaves
 for multi-class disease detection and classification from Bangladesh," Mendeley Data, v1, 2025,
 doi:10.17632/74zvtzx9pr.1.
 [11] M. K. Oni and T. T. Prama, "A comprehensive dataset of tomato leaf images for disease analysis in Bangladesh," Data
-in Brief, 2025; data: "Tomato leaf image dataset for disease analysis in real-world environment," Mendeley Data, v1,
+in Brief, vol. 59, art. 111327, 2025, doi:10.1016/j.dib.2025.111327; data: "Tomato leaf image dataset for disease analysis in real-world environment," Mendeley Data, v1,
 2024, doi:10.17632/rnbsw72zb5.1.
 [12] A. Imtiaz, F. B. I. Swapnil, S. R. Masud, and D. Karmaker, "Tomato leaf dataset: A dataset for multiclass disease detection and classification," Data in
 Brief, 2025, doi:10.1016/j.dib.2025.111520; data: Mendeley Data, doi:10.17632/bpfd9cns5g.2.

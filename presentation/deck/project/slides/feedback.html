@@ -1,0 +1,12 @@
+<section id="feedback" class="alt">
+<p class="eyebrow">MID-SEMESTER FEEDBACK</p>
+<h2>What the reviewers asked, and what we found</h2>
+<div class="cards4">
+<div class="card in" style="--i:0;"><h3>Lighting and the mask</h3><p class="small">The leaf mask barely moves under moderate light changes (IoU 0.91–0.99). Strong darkening is the weak point: IoU 0.81 at gamma 0.5.</p></div>
+<div class="card b in" style="--i:1;"><h3>Redundant features</h3><p class="small">124 feature pairs have |ρ| ≥ 0.9. Keeping one per cluster (70 or 52 features) changes macro-F1 by −0.03 to 0.00.</p></div>
+<div class="card o in" style="--i:2;"><h3>RF overfitting</h3><p class="small">A regularised forest lowers training macro-F1 from 1.00 to 0.91, but test drops from 0.61 to 0.59. More data, not smaller trees.</p></div>
+<div class="card in" style="--i:3;"><h3>Suspected labels</h3><p class="small">Dropping the 153 suspects from training moves test macro-F1 by ±0.01 at most. A blind human review is prepared.</p></div>
+</div>
+<p class="lead" style="margin-top:56px;">We also added a comparison with published results: 99% within PlantVillage, about 31% on web images [Mohanty et al.].</p>
+<aside>Session leakage, the fourth feedback point, is on the previous slide. Non-suspect test images score 0.66–0.73 against 0.60–0.62 for all; the flags come from the same features, so that is an upper bound on the effect of label errors.</aside>
+</section>

@@ -46,7 +46,8 @@ def worker_cfg(cfg) -> dict:
     if (cfg.get("perturb_settings") or {}).get("reference_mask") and ref_mask_file(cfg).exists():
         ref = str(ref_mask_file(cfg))
     return {"seed": cfg["seed"], "segmentation": cfg["segmentation"], "features": cfg["features"], "ref_mask": ref,
-            "illumination": cfg["preprocess"].get("illumination")}
+            "illumination": cfg["preprocess"].get("illumination"),
+            "illumination_mask": cfg["preprocess"].get("illumination_mask")}
 
 
 def extraction_key(cfg, df, perturbed: bool = False, condition: str = "") -> str:
@@ -168,8 +169,10 @@ def shape_features(img, mask, inner, ft, out):
 
 
 # --------------------------------------------------------------------------- one image
-def extract_named(img: np.ndarray, sub: dict) -> OrderedDict:
-    mask = segment_leaf(img, sub["segmentation"])
+def extract_named(img: np.ndarray, sub: dict, mask_src: np.ndarray | None = None) -> OrderedDict:
+    """mask_src: image the leaf mask is computed from (default: img itself). Used to keep the mask of the image as
+    captured while features are computed on the illumination-normalised image (preprocess.illumination_mask)."""
+    mask = segment_leaf(img if mask_src is None else mask_src, sub["segmentation"])
     inner = cv2.erode(mask.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
     if inner.sum() < 100:
         inner = mask
@@ -194,8 +197,10 @@ def _worker(cache_path: str, idx_chunk, sub: dict, cond):
         img = np.ascontiguousarray(arr[i])
         if cond is not None:
             img = perturb(img, cond[0], cond[1], int(i), sub)
+        captured = img
         img = normalize(img, sub.get("illumination"))       # experiment B; no-op unless preprocess.illumination is set
-        rows.append(np.fromiter(extract_named(img, sub).values(), dtype=np.float32))
+        mask_src = captured if sub.get("illumination_mask") == "original" else None
+        rows.append(np.fromiter(extract_named(img, sub, mask_src).values(), dtype=np.float32))
     return np.stack(rows)
 
 

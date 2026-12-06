@@ -1,0 +1,16 @@
+<section id="robustness">
+<p class="eyebrow">SINGLE SOURCE · ROBUSTNESS</p>
+<h2>Blur and low resolution hurt most</h2>
+<div class="row">
+<img class="fig" src="/_blob/2b654971cade96d5e9966a4b863be366" alt="Dot plot of the share of clean macro-F1 kept under 15 perturbation families for RF, SVM and LR; blur and down-then-up scaling are lowest at about 0.3 to 0.5" style="width:900px; height:616px;">
+<div class="col">
+<ul class="pts">
+<li>50 fixed perturbations on test images only</li>
+<li>Shrink-and-enlarge and Gaussian blur keep only 0.31–0.43 of clean macro-F1</li>
+<li>Rotation, JPEG and background swaps are nearly harmless</li>
+<li>Photometric augmentation lifts RF contrast robustness from 0.61 to 0.78</li>
+</ul>
+</div>
+</div>
+<aside>Texture features depend on fine detail, which is the likely reason blur and resolution loss hurt most. Background replacement is harmless because features are computed inside the leaf mask. Gray World normalisation is on the checks slide.</aside>
+</section>

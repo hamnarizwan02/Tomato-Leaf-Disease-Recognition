@@ -1,0 +1,13 @@
+set,true,predicted,mean_share_of_source
+clip,healthy,leaf_mold,0.051564886624324346
+clip,late_blight,early_blight,0.03585743079709547
+clip,early_blight,septoria_leaf_spot,0.03117246835973158
+clip,septoria_leaf_spot,early_blight,0.029717507906514264
+clip,early_blight,late_blight,0.02931102490394813
+clip,late_blight,leaf_mold,0.027757728599726514
+hand+lesion,healthy,septoria_leaf_spot,0.07116468497156037
+hand+lesion,healthy,yellow_leaf_curl_virus,0.051907111266702395
+hand+lesion,healthy,leaf_mold,0.04800528298276116
+hand+lesion,healthy,late_blight,0.03623468520809748
+hand+lesion,leaf_mold,septoria_leaf_spot,0.03496420703531795
+hand+lesion,early_blight,septoria_leaf_spot,0.03372436811846194

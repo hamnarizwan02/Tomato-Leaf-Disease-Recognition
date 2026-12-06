@@ -220,3 +220,22 @@ verified_results, this log and the midterm draft. No code, configuration, data o
 - Marked unverified (no saved output): the supplied-set linkage percentages (§1); the capture-session and rotated-copy
   counts (§2); "a third untraceable" and the 2 byte-identical cross-class files (§10).
 - Resolved by reading code: the test brightness/contrast perturbations and the A2 augmentation use the same formulas.
+
+## 2026-12-05: final checks (run dirs `F:/NUST/ML/runs/p5_final`, `p5_grayworld`, `p5_grayworld_fixedmask`)
+Env: `TOMATO_DATA_ROOT=F:/NUST/ML/Tomato Dataset/Dataset (raw)`, work/results dirs per run.
+| Step | Command | Outcome |
+|---|---|---|
+| Cache, features | `01 --cache-only`, `03` (p5_final) | (813, 105) |
+| Reference | `13_protocol.py --no-perturbed --sets all color+texture --tag base` | RF 0.613, SVM 0.615, LR 0.595 (as §12) |
+| Sessions | `30_session_groups.py --gap 60 300`; `13 ... --tag session60/session300` with `TOMATO_MANIFEST` | verified_results §16 |
+| Cluster control | `32_loco_matched_random.py --repeats 5` (clusters from committed `results/shortcut/clusters.csv`) | 48 holdouts, exit 0 |
+| Gray World | `TOMATO_CONFIG=configs/illum_grayworld{,_fixedmask}.yaml`: `01`, `03`, `12 --kinds color_cast brightness contrast gamma`, `13 --sets all --tag illum`; base: `12` same kinds, `13 --sets all --tag illum_base` | exit 0 |
+| Overlap | `31_reconcile_plantdoc_overlap.py --p3 ... --p4 ... --out .../plantdoc_reconcile` | all differences explained |
+| Label sheet | `33_label_review_sheet.py --out F:/NUST/ML/code/mid/label_review` | 306 items |
+Code change: `src/features.py` gains an opt-in `preprocess.illumination_mask: original` (mask from the captured image,
+features from the normalised one). Default runs are unchanged (the key is absent, so the cache key is unchanged).
+
+## 2026-12-05: mid-semester feedback checks
+| Step | Command | Outcome |
+|---|---|---|
+| Feedback checks | `35_feedback_checks.py --key F:/NUST/ML/code/mid/label_review/KEY_do_not_show_reviewers.csv` (p5_final env) | exit 0, ~21 min; verified_results §17 |

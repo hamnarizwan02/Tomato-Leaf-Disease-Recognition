@@ -1,0 +1,20 @@
+<section id="design" class="dark" data-transition="fade">
+<p class="eyebrow">MULTI-SOURCE DESIGN</p>
+<h2>Train on seven sources, test on the eighth</h2>
+<div class="row">
+<div class="col in" style="--i:0;">
+<p class="big">7,754</p>
+<p>images from 8 sources after cross-source de-duplication: our photos (split by PlantDoc overlap), PlantDoc, PlantWild, Tomato-Village, two Bangladeshi field sets, PlantVillage</p>
+</div>
+<div class="col in" style="--i:1;">
+<h3>Three feature arms, same classifiers</h3>
+<ul class="pts" style="color:#BFD3C8;">
+<li><b>Formula:</b> 105 hand-crafted + 20 leaf-relative lesion features</li>
+<li><b>K-means:</b> 24 colour words + 32 textons, re-learned in every fold</li>
+<li><b>Frozen deep:</b> CLIP and ResNet-50 used only as feature extractors</li>
+</ul>
+</div>
+</div>
+<p class="foot">Tasks: healthy vs diseased (balanced accuracy, 8 sources) · six classes (macro-F1, 7 sources). Gap = seen-source score minus unseen-source score.</p>
+<aside>Leave-one-source-out: nothing is tuned on the held-out source. The seen-source reference splits every source 70/15/15 by duplicate group. No network is trained or fine-tuned; RF, SVM and LR are always the classifiers.</aside>
+</section>

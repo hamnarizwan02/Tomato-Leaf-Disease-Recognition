@@ -80,8 +80,11 @@ def load_refs():
     refs = {}
     for m in re.finditer(r"^\[(\d+)\]\s+(.*?)(?=^\[\d+\]|\Z)", txt, flags=re.M | re.S):
         refs[str(int(m.group(1)))] = " ".join(m.group(2).split())
-    refs["pc"] = ('"PlantCity: A comprehensive image based on multi crop leaves in Pakistan," Data in Brief, vol. 63, '
-                  'art. 112130, 2025, doi:10.1016/j.dib.2025.112130.')
+    refs["pc"] = ('M. S. Khan, K. Nisa, I. Ahmad, M. Zubair, and K. Alshammari, "PlantCity: A comprehensive image based '
+                  'on multi crop leaves in Pakistan," Data in Brief, vol. 63, art. 112130, 2025, '
+                  'doi:10.1016/j.dib.2025.112130.')
+    refs["nb"] = ('C. Nadeau and Y. Bengio, "Inference for the generalization error," Machine Learning, vol. 52, '
+                  'no. 3, pp. 239–281, 2003, doi:10.1023/A:1024068626366.')
     return refs
 
 
@@ -129,7 +132,7 @@ def build():
     from reportlab.lib.units import cm
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import (Image, KeepTogether, ListFlowable, ListItem, PageBreak, Paragraph,
+    from reportlab.platypus import (CondPageBreak, Image, KeepTogether, ListFlowable, ListItem, PageBreak, Paragraph,
                                     SimpleDocTemplate, Spacer, Table, TableStyle)
 
     fd = REPO / ".venv/Lib/site-packages/matplotlib/mpl-data/fonts/ttf"
@@ -214,424 +217,306 @@ def build():
 
     # ------------------------------------------------------------------ 1 introduction
     s += [Paragraph("1. Introduction", h1),
-          P("Our synopsis set out to study how small, classical models cope with real field photos of tomato "
-            "leaves. The models use hand-crafted colour, texture and shape features, are cheap to run, and their "
-            "inputs are things a person can name and measure. We planned to measure how much accuracy they lose "
-            "when lighting, contrast or background change, which feature groups carry the useful information, and "
-            "how stable the feature importances are."),
-          P("This report describes what we have built and found since then. The full pipeline is working and has "
-            "been evaluated on our dataset with repeated, leakage-safe splits, under 50 controlled image "
-            "perturbations, and on three external tomato datasets. The work also turned up problems we did not "
-            "expect when we wrote the synopsis. The dataset is much smaller than its description says, about a third "
-            "of it also appears in a public dataset, the supplied train/test split lets copies of the same photo sit "
-            "on both sides, and models trained on our photos do poorly on other tomato datasets. These findings "
-            "changed parts of the plan, and Section 7 explains each change."),
-          P("Our research questions, refined from the synopsis objectives, are:"),
-          bullets(["<b>RQ1</b>  How well can classical models classify the six classes from hand-crafted features when "
-                   "copies of a photo are kept out of the test set?",
-                   "<b>RQ2</b>  How robust are they to controlled changes in lighting, contrast, image quality and "
-                   "background, and can simple remedies help?",
-                   "<b>RQ3</b>  Do capture or source shortcuts inflate the scores, and do the models still work on "
-                   "other tomato datasets?",
-                   "<b>RQ4</b>  Which features carry the useful information, and how stable are the explanations?"]),
-          table([["Synopsis objective", "Status at mid-semester"],
-                 ["1. Baseline pipeline (colour, texture, shape; RF with other models as a check)",
-                  "Done. RF, SVM and LR evaluated on 10 grouped splits (Section 5.1)."],
-                 ["2. Loss under illumination, contrast and background perturbations",
-                  "Done, widened to 50 conditions; two remedies tested (Sections 5.3, 5.4)."],
-                 ["3. Feature-group ablation (colour, texture, shape, combined)", "Done (Section 5.1)."],
-                 ["4. Stability of feature importance across folds and perturbations",
-                  "First results (Section 5.7). Extended to stability across datasets."],
-                 ["Out-of-distribution test (PlantCity, \"if there is time\")",
-                  "Brought forward: tested on PlantDoc and two Bangladeshi field datasets (Section 5.6)."]],
+          P("Our synopsis set out to test how classical models with hand-crafted colour, texture and shape features "
+            "cope with real field photos of tomato leaves: how much accuracy they lose when lighting, contrast or "
+            "background change, which feature groups matter, and how stable the feature importances are."),
+          P("The full pipeline now runs on our dataset with ten repeated duplicate-grouped splits, designed to keep "
+            "detected related images from crossing the training, validation and test parts, under 50 image "
+            "perturbations, and on three external tomato datasets. Along the way we found that the dataset is much "
+            "smaller than described, that a third of it also appears in PlantDoc, that the supplied split leaks, and "
+            "that our models transfer poorly to other datasets. Section 7 lists the resulting changes to the plan. "
+            "Our research questions are:"),
+          bullets(["<b>RQ1</b>  How well do classical models classify the six classes when copies of a photo are kept "
+                   "out of the test set?",
+                   "<b>RQ2</b>  How robust are they to changes in lighting, contrast, image quality and background, and "
+                   "do simple remedies help?",
+                   "<b>RQ3</b>  Do source shortcuts inflate the scores, and do the models work on other tomato datasets?",
+                   "<b>RQ4</b>  Which features carry the information, and how stable are the explanations?"]),
+          table([["Synopsis objective", "Status"],
+                 ["Baseline pipeline (RF, with other models as a check)", "Done: RF, SVM and LR on 10 grouped splits "
+                  "(5.1)"],
+                 ["Loss under illumination, contrast and background changes", "Done, widened to 50 conditions; two "
+                  "remedies tested (5.3)"],
+                 ["Feature-group ablation", "Done (5.1)"],
+                 ["Importance stability across folds and perturbations", "First results, extended to other datasets "
+                  "(5.6)"],
+                 ["Outside-dataset test (\"if there is time\")", "Done early on three datasets (5.5)"]],
                 [7.6, 8.4], "Progress against the synopsis objectives.")]
 
     # ------------------------------------------------------------------ 2 literature
     s += [Paragraph("2. Literature survey", h1),
-          Paragraph("2.1 Laboratory images versus field images", h2),
-          P("Most image-based plant disease work builds on PlantVillage, about 54,000 photos of single leaves of 14 "
-            "crops on a plain background {1}. Mohanty et al. trained convolutional networks on it and reached 99.35% "
-            "accuracy on held-out PlantVillage images, but only about 31% on images collected under other conditions "
-            "{2}. Ferentinos reported the same pattern on a larger collection {3}, and Barbedo listed the reasons such "
-            "models struggle in practice, including the gap between training and deployment images and the difficulty "
-            "of separating symptoms from the background {4}. Noyan showed how strong the capture bias in PlantVillage "
-            "is: a model that sees only eight background pixels classifies it far above chance (49% against 2.6%) {5}."),
-          P("Field and web datasets were collected in response. PlantDoc has 2,598 web images of 13 species with "
-            "cluttered backgrounds {6}. Tomato-Village was photographed in fields in Rajasthan, India {7}. PlantWild "
-            "is the largest in-the-wild collection, with 18,542 images in 89 classes {8}. Recent regional collections "
-            "include our main dataset from Pakistan {9}, PlantCity {pc} and three Bangladeshi tomato datasets "
-            "{10-12}. As far as we can find, none of the regional sets has a published benchmark, and each field "
-            "dataset is usually evaluated only within itself. How a model trained on one of them behaves on another "
-            "is rarely reported. This is the reason we evaluate our models on outside datasets as early as possible."),
+          Paragraph("2.1 Laboratory and field images", h2),
+          P("Most plant disease work builds on PlantVillage, about 54,000 photos of single leaves on a plain "
+            "background {1}. Mohanty et al. reached 99.35% accuracy on held-out PlantVillage images but about 31% "
+            "on images taken under other conditions {2}. Ferentinos trained on 87,848 images of 25 species and "
+            "reached 99.53%, and found that field photos must be part of the training data for a model to recognise "
+            "field photos well {3}."),
+          P("Field datasets followed, such as the web-collected PlantDoc {6}, our dataset from Pakistan {9} and three "
+            "Bangladeshi tomato sets {10-12}. Each is "
+            "usually evaluated within itself."),
           Paragraph("2.2 Hand-crafted features and classical classifiers", h2),
-          P("Before deep learning, disease recognition usually meant segmenting the leaf and describing it with "
-            "colour, texture and shape features {13}. Texture is commonly measured with grey-level co-occurrence "
-            "matrices (GLCM) {14} and local binary patterns (LBP) {15}; colour with channel statistics and "
-            "histograms. The usual classifiers are support vector machines {16} and random forests {17}. For tomato, "
-            "Mokhtar et al. combined Gabor features with SVMs {18}, Hlaing and Zaw used SIFT-based texture statistics "
-            "with colour moments {19}, Tan et al. compared SVM, k-NN and random forests on hand-crafted features "
-            "with several CNNs {20}, and Singh and Misra combined segmentation with soft-computing classifiers {21}. "
-            "These studies report high accuracy, but nearly all of them use PlantVillage images and random "
-            "image-level splits. Our feature set follows this tradition (Section 4.3), and we test it on field photos "
-            "with group-aware splits."),
-          Paragraph("2.3 Robustness and distribution shift", h2),
-          P("Hendrycks and Dietterich showed that image classifiers lose accuracy under common corruptions such as "
-            "blur, noise and brightness changes {22}; our perturbation suite follows the same idea. Torralba and "
-            "Efros showed that every dataset carries its own signature, so models trained on one dataset transfer "
-            "poorly to another {23}. Work on domain generalisation evaluates by holding out whole domains; Gulrajani "
-            "and Lopez-Paz found that, under a careful protocol of this kind, many specialised methods do no better "
-            "than ordinary training {24}, and WILDS collected real distribution shifts for benchmarking {25}. "
-            "Classical ways to reduce lighting effects include grey-world colour constancy {26} and contrast-limited "
-            "adaptive histogram equalisation (CLAHE) {27}; data augmentation is the usual learning-based remedy {28}. "
-            "We test one remedy of each kind in Section 4.8."),
-          Paragraph("2.4 Shortcuts, leakage and duplicates", h2),
-          P("Geirhos et al. describe shortcut learning, where a model uses cues that work on the benchmark but are "
-            "unrelated to the real task {29}. In medical imaging, models picked up hospital and device signals {30}, "
-            "and DeGrave et al. showed that good accuracy on an external test set does not prove that a model uses "
-            "the pathology {31}. Kapoor and Narayanan list data leakage, including duplicates across training and "
-            "test sets, as a main cause of irreproducible machine learning results {32}. Barz and Denzler found "
-            "near-duplicates of 3.3% of CIFAR-10 and 10% of CIFAR-100 test images in the training sets {33}. Roberts "
-            "et al. recommend grouped (blocked) cross-validation when data have structure {34}, and confident "
-            "learning flags likely label errors from out-of-sample predictions {35}. These papers shaped our grouped "
-            "splits (Section 4.4), our shortcut controls (Section 4.9) and our label audit."),
-          Paragraph("2.5 Explaining models and features", h2),
-          P("Feature importance explains a fitted model, and it has known weaknesses. Random forest impurity "
-            "importance is biased towards some feature types {36}, permutation importance can be misleading when "
-            "features are correlated {37}, and a feature's importance can change between equally accurate models "
-            "{38}. Local explainers such as LIME {39} and SHAP {40} often disagree with each other {41}. Rudin argues "
-            "that for high-stakes decisions an interpretable model is better than an explained black box {42}. In "
-            "plant pathology, Toda and Okura looked inside a CNN trained on PlantVillage and found that it attends "
-            "to lesion colour and texture, but only on that one laboratory dataset {43}. We therefore measure how "
-            "stable explanations are across folds, perturbations and datasets, and we also look at each feature on "
-            "its own, without a model (Section 4.12)."),
-          Paragraph("2.6 Where our work fits", h2),
-          P("Classical tomato studies report high accuracy on laboratory images with image-level splits. Field "
-            "datasets are benchmarked within themselves. Explanations are usually shown for one model on one "
-            "dataset. Our project evaluates classical models on field photos with grouped splits, measures how much "
-            "related images inflate a benchmark, tests the models on other tomato datasets, and checks whether the "
-            "features that explain a model on our data still mean the same thing elsewhere.")]
+          P("Classical disease recognition segments the leaf and describes it with colour, texture and shape features, "
+            "with texture usually from GLCM {14} and LBP {15}, and classifies with SVMs {16} or random forests "
+            "{17}. For tomato, Mokhtar et al. combined Gabor features with SVMs on their own samples {18}, Hlaing and "
+            "Zaw used texture and colour features on PlantVillage {19}, and Tan et al. compared classical models with "
+            "CNNs on PlantVillage {20}. These studies report promising results on fairly controlled or small collections, but how they "
+            "split the images and how they perform on clearly different field photos is not consistently reported. "
+            "Our features follow this line of work (Section 4.2)."),
+          Paragraph("2.3 Robustness, shortcuts and leakage", h2),
+          P("Image classifiers lose accuracy under common corruptions such as blur, noise and brightness changes "
+            "{22}, and every dataset carries its own signature, so models transfer poorly between datasets {23}. "
+            "Domain generalisation evaluates this by holding out whole domains {24}. Gray World {26} and CLAHE {27} "
+            "are standard ways to reduce lighting effects, and augmentation is the usual learning-based remedy. "
+            "Models can also take shortcuts, using cues that work on the benchmark but are unrelated to the task "
+            "{29}. Duplicates across "
+            "training and test sets are a main source of leakage {32}, grouped cross-validation is recommended when "
+            "data have structure {34}, and confident learning flags likely label errors {35}."),
+          Paragraph("2.4 Explaining models and features", h2),
+          P("We use two kinds of explanation. Feature importance measures how much a fitted model relies on each "
+            "feature; a feature-level effect describes how a feature differs between classes in the data, with no "
+            "model. Permutation importance can mislead when features are correlated {37}, so we check whether "
+            "importances stay the same across folds, perturbations and datasets."),
+          Paragraph("2.5 Where our work fits", h2),
+          P("Based on the literature reviewed in this report, cross-dataset evaluation of classical tomato disease "
+            "classifiers across regional field datasets appears to be relatively underexplored, and the studies we "
+            "reviewed give little detail on splitting or on whether explanations hold elsewhere. We study these questions "
+            "together with classical models and named features: grouped splits on field photos, the effect of "
+            "related images on a benchmark, transfer to other tomato datasets, and the stability of explanations "
+            "across folds, perturbations and datasets.")]
 
     # ------------------------------------------------------------------ 3 dataset
     s += [Paragraph("3. Dataset: what we received and what we found", h1),
-          P("The synopsis described 7,200 balanced images (1,200 per class) with a fixed 840/240/120 split per class. "
-            "When we opened the data we found two folders. The 7,200 images are an augmented set at 224 px with its "
-            "own split (5,040 / 1,440 / 720). The original photos are in a separate raw folder of 830 images, with "
-            "80 to 195 photos per class. We built the main experiments on the raw photos, because the augmented set "
-            "is derived from them and its split has a leak (below)."),
-          fig(REPO / "results" / "eda_samples.png", 13.0, "Sample raw photos, one row per class. Backgrounds, "
-              "lighting and framing vary widely, as expected from field photos."),
-          table([["Class", "Images used", "Class", "Images used"],
+          P("The synopsis described 7,200 balanced images with a fixed split. In fact, the 7,200 images are an "
+            "augmented set derived from a raw folder of 830 photos (80 to 195 per class). We use the raw photos "
+            "(Figure 1, Table 2). Our audit found:"),
+          fig(REPO / "results" / "eda_samples.png", 11.0, "Sample raw photos, one row per class."),
+          table([["Class", "Images", "Class", "Images"],
                  ["Early blight", "110", "Leaf mold", "185"],
                  ["Late blight", "110", "Yellow leaf curl virus", "80"],
                  ["Septoria leaf spot", "191", "Healthy", "137"]],
-                [4.4, 3.6, 4.4, 3.6], "Raw images used after cleaning: 813 images in 769 source groups. The "
-                "largest class is 2.4 times the smallest."),
-          P("Our audit found the following:"),
-          bullets(["<b>Same photo under two diseases.</b> Nine photos appear in two class folders. We removed them and "
-                   "all their copies (17 images), leaving 813 images.",
-                   "<b>Copies inside the dataset.</b> Resized, recompressed or flipped copies of a photo exist. We "
-                   "group them so that a photo and its copies always go to the same side of a split (Section 4.4). "
-                   "The 813 images form 769 groups.",
-                   "<b>Overlap with PlantDoc.</b> 263 of the 830 raw images (31.7%) are identical to images in the "
-                   "public PlantDoc dataset {6}, 257 of them byte for byte. For 25 of these the two datasets give "
-                   "different labels, most often (19 images) early blight in PlantDoc and septoria in ours.",
-                   "<b>Suspected label noise.</b> 21 septoria images have \"early blight\" in their file name. An "
-                   "out-of-fold label audit with confident learning {35} flags 139 images as possibly mislabelled. "
-                   "These are candidates only; we have not changed any label.",
-                   "<b>The supplied split leaks.</b> 361 of the 720 test images of the augmented set have a related "
-                   "image (same source file name or a near-identical rotated or flipped copy) in training or "
-                   "validation."])]
+                [4.4, 3.6, 4.4, 3.6], "Raw images after cleaning: 813 images in 769 duplicate groups."),
+          bullets(["<b>Same photo under two diseases:</b> 9 photos and their copies (17 images) removed.",
+                   "<b>Copies inside the dataset:</b> resized, recompressed or flipped copies, grouped so they stay on "
+                   "one side of a split (Section 4.3).",
+                   "<b>Overlap with PlantDoc:</b> 263 of the 830 raw images (31.7%) also appear in PlantDoc {6}; 25 of "
+                   "them have a different label there. Seen from the PlantDoc side, 270 PlantDoc files match these 263 "
+                   "photos, because 7 of our photos each match two PlantDoc files.",
+                   "<b>Suspected label noise:</b> 21 septoria files are named \"early blight\", and a confident-learning "
+                   "audit {35} flags 139 images. No label has been changed yet.",
+                   "<b>Leaky supplied split:</b> 361 of the 720 augmented test images have a related image in "
+                   "training or validation."])]
 
     # ------------------------------------------------------------------ 4 methodology
     s += [Paragraph("4. Methodology", h1),
-          P("Figure 2 shows the pipeline. Each step below names the course concepts it relies on and why we chose it."),
-          fig(FIG / "pipeline.png", W, "The pipeline. Splits are made by source group, and hyper-parameters are tuned "
-              "on the validation part of each split; the test part is used once per split."),
-          Paragraph("4.1 Preprocessing and leaf segmentation", h2),
-          P("Each photo is resized to 256 x 256 pixels. The leaf is separated from the background with a hue gate in "
-            "HSV space (OpenCV hue 20 to 100, yellow to green) followed by morphological opening and closing. We use "
-            "this simple rule because it has no parameters to learn and behaves the same way on every image; all "
-            "features are computed inside the mask. GrabCut is used only to build the background-replacement test "
-            "images, and we seed it so the masks are the same on every run."),
+          fig(FIG / "pipeline.png", W, "The pipeline. Hyper-parameters are tuned on the validation part of each "
+              "split; the test part is used once."),
+          Paragraph("4.1 Preprocessing", h2),
+          P("Photos are resized to 256 x 256. The leaf is separated with a hue gate in HSV space (OpenCV hue 20 to "
+            "100) and morphological opening and closing. The rule has nothing to learn and behaves the same on every "
+            "image; all features are computed inside the mask."),
           Paragraph("4.2 Features (feature engineering, correlated features, curse of dimensionality)", h2),
-          bullets(["<b>Colour (47):</b> mean, standard deviation and skewness of each channel in RGB, HSV and CIELAB, "
-                   "plus a 12-bin hue histogram and an 8-bin saturation histogram.",
-                   "<b>Texture (38):</b> uniform LBP histograms at two scales (8 points at radius 1, 16 points at "
-                   "radius 2) {15} and GLCM statistics at distances 1 and 3 on 32 grey levels {14}.",
-                   "<b>Shape, edge and lesion (20):</b> leaf area, circularity, solidity, extent and eccentricity, the "
-                   "seven Hu moments, edge density and gradient statistics, and the count and size of lesion spots."]),
-          P("That gives 105 features for about 570 training images per split, and many colour statistics are "
-            "strongly correlated with each other. With this ratio of features to samples, a flexible model can fit "
-            "noise, and correlated features make importance scores unstable {37}. Both points guide the model "
-            "choices and the explainability tests below."),
-          Paragraph("4.3 Splitting without leakage (generalisation, data leakage, variance of estimates)", h2),
-          P("Near-duplicates are found with a perceptual hash (a DCT hash that also checks flipped versions) and "
-            "confirmed when 16 x 16 thumbnails correlate at 0.98 or more. Linked images form one group, and each class "
-            "is split 70/15/15 by whole groups, so a photo and its copies never appear in both training and test "
-            "{32-34}. The test set has only 118 or 119 images, so one split gives a noisy estimate: on our first split "
-            "RF scored 0.665 macro-F1, while the mean over ten splits is 0.600. We therefore repeat the whole "
-            "protocol on ten grouped splits (seeds 42 to 51) and report the mean and standard deviation."),
-          Paragraph("4.4 Models and why we chose them (bias-variance, ensembles, kernels, regularisation)", h2),
-          bullets(["<b>Random forest (RF)</b> {17}, 300 trees. A single deep tree has low bias and high variance; "
-                   "bagging over bootstrap samples and random feature subsets averages that variance away. RF handles "
-                   "non-linear interactions and correlated features without scaling, and gives feature importances. "
-                   "It stays our main model, as planned. Grid: maximum depth (none, 20, 40), features per split "
-                   "(square root, 30%), minimum leaf size (1, 2).",
-                   "<b>Support vector machine (SVM)</b> {16} with an RBF kernel. It maximises the margin, and the "
-                   "kernel lets it draw non-linear boundaries. C and gamma trade bias against variance. Inputs are "
-                   "standardised. Grid: C (1, 10, 100), gamma (scale, 0.01, 0.001).",
-                   "<b>Logistic regression (LR)</b>, multinomial with an L2 penalty. A linear baseline with "
-                   "regularisation strength C (0.01, 0.1, 1, 10), probabilities that tend to be better calibrated, "
-                   "and coefficients that are easy to read.",
-                   "All three use balanced class weights, because the classes are imbalanced by a factor of 2.4 "
-                   "(the synopsis assumed balanced classes)."]),
-          P("For every split, each hyper-parameter setting is fitted on the training part and scored on the "
-            "validation part. The best setting is refitted on training plus validation and scored once on the test "
-            "part. The test images never influence a choice."),
-          Paragraph("4.5 Metrics and statistical testing (imbalanced metrics, calibration, multiple testing)", h2),
-          P("As in the synopsis, macro-F1 is the main metric, because it weights every class equally. We also report "
-            "accuracy, balanced accuracy, per-class precision, recall and F1, confusion matrices, and calibration "
-            "(expected calibration error and Brier score). Two configurations are compared on the same ten splits "
-            "with a paired Wilcoxon signed-rank test, and p-values are adjusted with the Holm method within each family "
-            "of comparisons, so that running many tests does not produce false discoveries."),
-          Paragraph("4.6 Robustness protocol", h2),
-          P("We apply 50 controlled perturbations to the test images only: brightness (4 levels), contrast (4), "
-            "gamma (4), colour cast (4), soft shadow (3), background replacement with grey, noise, soil or grass (4), "
-            "Gaussian blur (3), motion blur (3), JPEG compression (3), noise (3), shrinking and re-enlarging the image "
-            "(3), occlusion (3), rotation (3), zoom (3), and three combinations. Features and the leaf mask are "
-            "recomputed on each perturbed image, as a deployed system would do. Robustness is the perturbed "
-            "macro-F1 divided by the clean macro-F1."),
-          Paragraph("4.7 Two remedies (regularisation through data, preprocessing for invariance)", h2),
-          bullets(["<b>Experiment A, train-only augmentation.</b> Four extra copies of each training image: A1 uses "
-                   "random flips and rotations up to 15 degrees; A2 adds brightness and contrast changes between 0.8 "
-                   "and 1.2. Copies stay in their photo's group and never reach validation or test, which is checked "
-                   "for every split. A zero-copy control reproduces the baseline exactly.",
-                   "<b>Experiment B, illumination normalisation.</b> Every image (training and test) is normalised "
-                   "before segmentation with either Gray World {26} or CLAHE on the CIELAB lightness channel {27} "
-                   "(clip limit 2.0, 8 x 8 tiles). Nothing is fitted, so nothing can leak."]),
-          Paragraph("4.8 Shortcut controls (unsupervised clustering, confounders)", h2),
-          bullets(["A reference model that sees only image metadata: width, height, aspect ratio and file size.",
-                   "Correlation of every feature with image size, and pruning of features that track it.",
-                   "Re-processing all images to the same effective resolution, or to the same JPEG compression.",
-                   "<b>Source clusters.</b> Images are clustered with k-means on image size, aspect ratio, bytes per "
-                   "pixel and file-name pattern, with k chosen by the silhouette score. Each source group is kept in "
-                   "one cluster. We then hold out one cluster at a time (leave-one-cluster-out)."]),
-          Paragraph("4.9 Grouped re-evaluation of the supplied 7,200-image set", h2),
-          P("To see how much the supplied split's leak matters, we grouped the augmented set with three rules fixed "
-            "before running any model: our duplicate rule, the same source file name after removing augmentation "
-            "suffixes, and near-identical thumbnails under any of the eight rotations and flips. Images whose group "
-            "appears in two classes were dropped (183), leaving 7,017 images in 936 groups. We ran the same protocol "
-            "twice on the same images, once split by group and once split image by image. Only the split rule "
-            "differs."),
-          Paragraph("4.10 Testing on other tomato datasets (generalisation, distribution shift)", h2),
-          P("Models trained on our raw set (one per split) are applied unchanged to three external datasets: new "
-            "PlantDoc images (all six classes) {6}, Nazirpur from Bangladesh (septoria and healthy) {10}, and "
-            "Brahmanbaria from Bangladesh (healthy or diseased leaf crops) {11}. Nothing is tuned on external data. "
-            "External images that duplicate our own are found first and scored separately. A third Bangladeshi set "
-            "{12} was excluded because its labels mark individual lesions and its class numbers could not be matched "
-            "to disease names."),
-          Paragraph("4.11 Explainability", h2),
-          bullets(["Permutation importance per feature and per feature group (colour, texture, shape), measured as "
-                   "the drop in the probability of the true class.",
-                   "Stability of the ranking across folds (Spearman rank correlation, overlap of the top 10) and "
-                   "under perturbation, as planned in the synopsis.",
-                   "Transfer: the same importances computed on the external datasets and compared with our own.",
-                   "<b>Feature-level effects without a model.</b> For each feature and dataset, how well the feature "
-                   "alone separates healthy from diseased leaves (ROC AUC minus 0.5). It needs no trained model, "
-                   "which makes it usable on datasets where the models fail."])]
+          bullets(["<b>Colour (47):</b> mean, standard deviation and skewness of each RGB, HSV and CIELAB channel, a "
+                   "12-bin hue and an 8-bin saturation histogram.",
+                   "<b>Texture (38):</b> uniform LBP at radius 1 and 2 {15}; GLCM statistics at distances 1 and 3 {14}.",
+                   "<b>Shape, edge and lesion (20):</b> area, circularity, solidity, extent, eccentricity, seven Hu "
+                   "moments, edge and gradient statistics, lesion count and size."]),
+          P("That is 105 features for about 570 training images per split, many of them correlated, so flexible "
+            "models can overfit and importances can be unstable {37}."),
+          Paragraph("4.3 Grouped splits (data leakage, variance of estimates)", h2),
+          P("Near-duplicates are found with a perceptual hash and confirmed when 16 x 16 thumbnails correlate at 0.98 "
+            "or more. Linked images form one group, and each class is split 70/15/15 by whole groups {32, 34}, which "
+            "also keeps the class proportions. These duplicate-grouped splits are designed to keep detected related "
+            "images from crossing the training, validation and test parts. Copies changed beyond this rule and photos "
+            "from the same capture session can still cross (Section 6). One test split has only 118 or 119 images (RF scored 0.665 on the "
+            "first split against a mean of 0.600), so we repeat everything on ten grouped splits."),
+          Paragraph("4.4 Models (bias-variance, ensembles, kernels, regularisation)", h2),
+          bullets(["<b>Random forest</b> {17}, 300 trees: bagging lowers the variance of deep trees and handles "
+                   "correlated features without scaling. Grid: depth (none, 20, 40), features per split (sqrt, 30%), "
+                   "leaf size (1, 2).",
+                   "<b>RBF SVM</b> {16}: a maximum-margin classifier with non-linear boundaries; C and gamma trade bias "
+                   "against variance. Grid: C (1, 10, 100), gamma (scale, 0.01, 0.001).",
+                   "<b>Logistic regression</b>, L2-regularised: a linear baseline with readable coefficients. Grid: "
+                   "C (0.01, 0.1, 1, 10)."]),
+          P("SVM and LR inputs are standardised with a scaler inside the model pipeline, so its mean and scale are "
+            "estimated only on the data the model is fitted on (the training part during tuning, training plus "
+            "validation for the final fit) and then applied to the held-out images. RF uses unscaled features. "
+            "All use balanced class weights (the classes differ by a factor of 2.4). Each setting is fitted on "
+            "training and scored on validation; the best is refitted on training plus validation and scored once "
+            "on test. The most frequent choices were RF with no depth limit, 30% of features and leaf size 2; SVM "
+            "with C = 10 and gamma = 0.001; LR with C = 0.1."),
+          Paragraph("4.5 Metrics and tests (imbalanced metrics, calibration, multiple testing)", h2),
+          P("The main metric is macro-F1. We also report accuracy, balanced accuracy, per-class F1 and calibration "
+            "(top-label ECE over 10 bins, and the Brier score). For the six-class task, a random predictor that "
+            "samples labels according to the observed class distribution gives an approximate macro-F1 reference of "
+            "0.17. This reference applies only to the six-class task and is not used for the external evaluations. "
+            "Configurations are compared on the same ten splits with a paired Wilcoxon test and "
+            "Holm adjustment. Because the splits share images, we also use the corrected resampled t-test of Nadeau "
+            "and Bengio {nb}, and call a difference significant only when both tests agree."),
+          Paragraph("4.6 Robustness and remedies", h2),
+          P("We apply 50 fixed perturbations to the test images only (Table 3); features and mask are recomputed on "
+            "each perturbed image. Robustness is perturbed macro-F1 divided by clean macro-F1. Two remedies are "
+            "tested: train-only augmentation (A1 flips and rotations; A2 adds brightness and contrast changes of "
+            "0.8 to 1.2), and normalising every image with Gray World {26} or CLAHE {27}."),
+          table([["Family", "Levels", "Family", "Levels"],
+                 ["Brightness (x)", "0.5, 0.7, 1.3, 1.6", "JPEG quality", "50, 30, 15"],
+                 ["Contrast (x), gamma", "0.5, 0.7, 1.5, 2.0", "Gaussian noise (sd)", "5, 10, 20"],
+                 ["Colour cast", "±0.15, ±0.3", "Shrink and re-enlarge", "0.5, 0.25, 0.125"],
+                 ["Soft shadow", "0.3, 0.5, 0.7", "Occlusion (share)", "0.1, 0.2, 0.3"],
+                 ["Background", "grey, noise, soil, grass", "Rotation (degrees)", "15, 30, 45"],
+                 ["Gaussian blur (sigma)", "1, 2, 3", "Zoom (x)", "0.8, 1.2, 1.4"],
+                 ["Motion blur (px)", "5, 9, 15", "Combinations", "3 pairs"]],
+                [3.9, 3.9, 4.0, 4.2], "The 50 test-time perturbations."),
+          Paragraph("4.7 Shortcut controls (unsupervised clustering, confounders)", h2),
+          P("A model that sees only image metadata (size, aspect ratio, file size); re-running with all images at the "
+            "same resolution or JPEG quality; and k-means clustering of images on metadata, with k chosen by "
+            "silhouette score, followed by holding out one cluster at a time. We also re-grouped the supplied "
+            "7,200-image set (7,017 images in 936 groups after removing cross-class groups) and compared grouped "
+            "with image-level splits on the same images."),
+          Paragraph("4.8 External datasets (distribution shift)", h2),
+          P("Models trained on our data are applied unchanged to PlantDoc {6}, Nazirpur {10} and Brahmanbaria {11}, "
+            "using only classes whose names match ours (Table 4). A fourth set {12} was excluded because its labels "
+            "mark lesions. External images that match our photos (same bytes, or thumbnail correlation of 0.95 or "
+            "more) are scored separately: 270 of 580 PlantDoc images, including all 25 label conflicts, leaving 310 "
+            "new images. Brahmanbaria's 1,028 photos give 1,035 leaf crops from its leaf boxes. The models always "
+            "predict one of our six classes; Nazirpur is scored on its two classes and Brahmanbaria as healthy versus "
+            "any disease, so the three results are not directly comparable."),
+          table([["External set", "Classes used (ours)", "Images"],
+                 ["PlantDoc", "all six (bacterial spot, mosaic virus and spider mites left out)", "310 new"],
+                 ["Nazirpur", "septoria, healthy (other folders unclear or unmatched)", "91 / 287"],
+                 ["Brahmanbaria", "healthy, diseased (disease not named)", "428 / 607 crops"]],
+                [3.4, 9.2, 3.4], "External datasets and class mapping."),
+          Paragraph("4.9 Explainability", h2),
+          P("<b>Permutation importance:</b> the drop in mean true-class probability when one feature or group is "
+            "shuffled, averaged over repeats, and its stability across folds, perturbations and datasets (Spearman "
+            "correlation, top-10 overlap). <b>Feature-level effect:</b> ROC AUC minus 0.5 with the feature as a "
+            "score for \"diseased\"; positive means higher in diseased leaves. It needs no model.")]
 
     # ------------------------------------------------------------------ 5 results
     s += [Paragraph("5. Preliminary results", h1),
-          P("All numbers are test-set means over the ten grouped splits unless stated otherwise."),
-          Paragraph("5.1 Clean performance and feature-group ablation (RQ1)", h2),
+          P("All numbers are test means over the ten grouped splits."),
+          Paragraph("5.1 Clean performance and ablation (RQ1)", h2),
           table([["Features", "RF", "SVM", "LR"],
                  ["All (105)", "<b>0.600</b> ± 0.046", "<b>0.615</b> ± 0.026", "<b>0.596</b> ± 0.044"],
                  ["Colour + texture (85)", "0.611 ± 0.041", "0.630 ± 0.034", "0.598 ± 0.031"],
                  ["Colour (47)", "0.541 ± 0.050", "0.543 ± 0.048", "0.495 ± 0.037"],
                  ["Texture (38)", "0.483 ± 0.044", "0.515 ± 0.047", "0.518 ± 0.049"],
-                 ["Shape (20)", "0.408 ± 0.042", "0.382 ± 0.046", "0.380 ± 0.041"],
-                 ["Metadata only (reference)", "0.487 ± 0.035", "0.424 ± 0.034", "0.351 ± 0.042"]],
-                [5.2, 3.6, 3.6, 3.6], "Test macro-F1, mean ± sd over 10 grouped splits. Chance is 0.17."),
-          bullets(["The three models do not differ significantly (smallest adjusted p = 0.35). Accuracy is 0.61 to "
-                   "0.63.",
-                   "Colour and texture together are as good as all features, so shape adds nothing. Each group on its "
-                   "own is significantly worse than all features (adjusted p 0.029 to 0.041).",
-                   "RF fits its training data perfectly (training macro-F1 1.00), while validation macro-F1 levels "
-                   "off at 0.54 to 0.58 from 40% of the training data upwards. The model is in a high-variance regime, "
-                   "and more of the same kind of data helps little.",
-                   "Early blight and septoria are confused in both directions by every model; this is the largest "
-                   "error (for RF, 54 early blight test images predicted as septoria over the ten splits). Part of it "
-                   "may come from the suspected label noise in Section 3."]),
-          Paragraph("5.2 How much the supplied split inflates the score (RQ3)", h2),
+                 ["Shape, edge and lesion (20)", "0.408 ± 0.042", "0.382 ± 0.046", "0.380 ± 0.041"],
+                 ["Metadata only", "0.487 ± 0.035", "0.424 ± 0.034", "0.351 ± 0.042"]],
+                [5.2, 3.6, 3.6, 3.6], "Test macro-F1, mean ± sd over 10 splits. Six-class random reference about 0.17 (Section 4.5)."),
+          bullets(["The three models do not differ significantly (adjusted p = 1.00).",
+                   "Adding shape to colour and texture gives no measurable gain. Shape alone is clearly worse than all "
+                   "features for every model. For colour alone and texture alone the drop is significant only in some "
+                   "cases once the overlap between splits is accounted for (adjusted p 0.08 to 0.14 for the rest).",
+                   "RF reaches training macro-F1 1.00 against 0.54 to 0.58 on validation, a gap consistent with "
+                   "overfitting; the learning curve is flat beyond 40% of the data.",
+                   "LR is best calibrated (ECE 0.106 against 0.142 for RF and 0.146 for SVM).",
+                   "The largest error is early blight confused with septoria in both directions, possibly linked to the "
+                   "suspected label noise."]),
+          Paragraph("5.2 Effect of the split rule (RQ3)", h2),
           table([["Model", "Image-level split", "Supplied split", "Grouped split"],
                  ["RF", "0.961 ± 0.006", "0.814", "0.659 ± 0.058"],
                  ["SVM", "0.972 ± 0.004", "0.815", "0.669 ± 0.054"],
                  ["LR", "0.768 ± 0.011", "0.698", "0.638 ± 0.050"]],
-                [3.2, 4.3, 4.2, 4.3], "Supplied augmented set, 7,017 images: test macro-F1 under three split rules. "
-                "The supplied split is a single split."),
-          fig(OLD / "fig1_supplied_split_rule.png", 12.5, "Same images, features and models; only the split rule "
-              "changes. Error bars show one standard deviation over 10 splits."),
-          P("With an image-level split, 98.7% of test images have a related image in training; with the supplied "
-            "split, 50%; with grouping, none. The image-level score beats the grouped score on all ten seeds for every "
-            "model, by 0.30 for RF and SVM. The grouped score (0.64 to 0.67) agrees with the accuracy on supplied-split "
-            "test images that have no detected relative (0.66 to 0.69), which is an independent check. Copies changed "
-            "beyond our rules could still cross the split, so 0.66 may still be slightly optimistic."),
-          Paragraph("5.3 Robustness to image changes (RQ2)", h2),
-          fig(FIG / "robustness.png", 12.5, "Share of clean macro-F1 kept under each perturbation family. A value of 1 "
-              "means no loss."),
-          bullets(["Loss of resolution and sharpness hurts most: shrinking and re-enlarging keeps 0.42 of clean "
-                   "macro-F1 for RF and 0.32 for SVM, and Gaussian blur 0.43 and 0.31. A likely reason is that the "
-                   "texture features depend on fine detail.",
-                   "Contrast (0.59 to 0.65) and colour cast (0.61 to 0.70) come next. Rotation (0.96), JPEG (0.87 to "
-                   "0.95) and background replacement (0.89 to 0.91) are nearly harmless. For the background this is "
-                   "expected, since features are computed inside the leaf mask.",
-                   "SVM is the least robust model in most families, and LR the most robust under blur."]),
-          Paragraph("5.4 Do augmentation or normalisation help? (RQ2)", h2),
-          bullets(["Augmentation does not change clean macro-F1 detectably (RF 0.600 to 0.613 with A2, not "
-                   "significant).",
-                   "Photometric augmentation (A2) improves robustness to brightness (+0.05 to +0.11) and contrast "
-                   "(+0.09 to +0.12) for all three models, at test levels outside the training range. For RF, "
-                   "contrast robustness rises from 0.61 to 0.78. It costs RF robustness to colour cast (-0.07) and "
-                   "noise (-0.03).",
-                   "Gray World lowers clean macro-F1 by 0.05 to 0.06 and makes colour casts harmless, as its design "
-                   "implies. But it also changes segmentation: it shrinks the average leaf mask from 83% to 39% of the "
-                   "image, so its effect cannot be read as colour normalisation alone.",
-                   "CLAHE is roughly neutral and does not improve lighting robustness."]),
-          Paragraph("5.5 Shortcuts (RQ3)", h2),
-          bullets(["Metadata alone reaches macro-F1 0.487, about three times chance, so the dataset carries a source "
-                   "signal. All features beat it on every split.",
-                   "Equal resolution or equal JPEG compression leaves the scores unchanged (RF 0.598 and 0.603), so "
-                   "pixel-level artefacts do not explain them. No feature correlates with image size above 0.43.",
-                   "k-means found 8 source clusters (silhouette 0.465). One cluster is 87% leaf mold and is classified "
-                   "with 0.91 to 0.96 accuracy. Holding out one cluster at a time drops accuracy from about 0.61 to "
-                   "0.47 to 0.50. Part of the score is therefore tied to the image source. Holding out a cluster also "
-                   "changes the class balance, so this is still preliminary."]),
-          Paragraph("5.6 Other tomato datasets (RQ3)", h2),
-          table([["Test data", "RF", "SVM", "LR"],
-                 ["Our test split", "0.613 ± 0.046", "0.615 ± 0.026", "0.595 ± 0.044"],
-                 ["PlantDoc, 310 new images (six classes)", "0.290 ± 0.018", "0.330 ± 0.028", "0.329 ± 0.012"],
-                 ["Nazirpur, 378 images (septoria, healthy)", "0.245 ± 0.023", "0.234 ± 0.031", "0.213 ± 0.017"],
-                 ["Brahmanbaria: healthy leaves called healthy", "3%", "17%", "12%"]],
-                [6.4, 3.2, 3.2, 3.2], "Models trained on our raw set, applied unchanged. Macro-F1 over the classes "
-                "present in each test set. The RF figure for our test split comes from a second machine and differs "
-                "slightly from Table 3 (0.613 against 0.600); SVM and LR agree within 0.003."),
-          fig(OLD / "fig2_cross_dataset.png", 13.5, "Cross-dataset macro-F1, mean ± sd over 10 splits."),
-          bullets(["All three models drop by about the same amount.",
-                   "Healthy leaves from other sources are mostly called diseased.",
-                   "PlantDoc images that also appear in our data score far higher than new PlantDoc images (RF 0.81 "
-                   "against 0.29), which confirms that the overlap would have inflated the result.",
-                   "A classifier separates our images from the external ones using the same 105 features with ROC AUC "
-                   "0.85 (PlantDoc) and 0.98 to 0.99 (Bangladesh), while the leaf masks look similar. The feature "
-                   "distributions differ between sources."]),
-          Paragraph("5.7 Explainability (RQ4)", h2),
-          bullets(["Shuffling the colour group lowers the true-class probability by 0.164, texture by 0.083 and shape "
-                   "by 0.039 (single split). The top features are LAB-b standard deviation, GLCM correlation and "
-                   "HSV-S standard deviation.",
-                   "Across folds the importance ranking is stable (rank correlation 0.90), but the top-10 list changes "
-                   "(overlap 0.66 to 0.71). Under strong contrast changes the ranking changes a lot (rank correlation "
-                   "0.17 at contrast 0.5).",
-                   "Explanations do not carry over to other datasets. RF feature rankings agree 0.87 between our own "
-                   "splits, 0.61 with PlantDoc and -0.01 with Nazirpur. SVM and LR rankings are unstable even between "
-                   "our own splits (0.18 and 0.48). A model that fails on a dataset cannot explain that dataset."]),
-          P("Because model-based explanations depend on a working model, we also measured each feature on its own. "
-            "Figure 6 shows the result for healthy against diseased leaves, the one comparison available in all four "
-            "datasets."),
-          fig(OLD / "fig3_feature_effects.png", 12.5, "Effect of single features (ROC AUC minus 0.5; positive means "
-              "higher in diseased leaves) in four datasets. Top: the two features consistent in all four. Bottom: the "
-              "eight strongest features in our own data."),
-          P("Only 2 of the 105 features point the same way with an effect of at least 0.1 in all four datasets: the "
-            "share of yellow-orange leaf pixels (higher in diseased leaves) and the skewness of the green-red channel "
-            "(lower in diseased leaves). Both describe visible yellowing and browning. The strongest features in our "
-            "own data change direction elsewhere, and our dataset's effect profile correlates -0.51 with "
-            "Brahmanbaria's. This is a first result without confidence intervals; Section 8 describes how we will "
-            "make it rigorous.")]
+                [3.2, 4.3, 4.2, 4.3], "Supplied augmented set (7,017 images): macro-F1 under three split rules."),
+          P("Only the split rule differs. With image-level splits 98.7% of test images have a relative in training, "
+            "and macro-F1 is about 0.30 higher for RF and SVM. As a check, grouped accuracy (0.64 to 0.67) is close "
+            "to the accuracy on supplied-split test images with no detected relative (0.66 to 0.69)."),
+          Paragraph("5.3 Robustness and remedies (RQ2)", h2),
+          fig(FIG / "robustness.png", 11.5, "Share of clean macro-F1 kept under each perturbation family."),
+          bullets(["Loss of resolution and blur hurt most (0.31 to 0.43 of clean macro-F1 kept), likely because "
+                   "texture features depend on fine detail; contrast and colour cast follow. Rotation, JPEG and "
+                   "background replacement are nearly harmless.",
+                   "Photometric augmentation (A2) improves robustness to brightness and contrast for all models (RF "
+                   "contrast 0.61 to 0.78) without changing clean macro-F1.",
+                   "Gray World removes the effect of colour casts but lowers clean macro-F1 by 0.05 and shrinks the "
+                   "leaf mask from 83% to 39% of the image. CLAHE is neutral."]),
+          Paragraph("5.4 Shortcuts (RQ3)", h2),
+          P("Metadata alone reaches 0.487, so the dataset carries a source signal, although all features beat it on "
+            "every split. Equal resolution or JPEG quality leaves scores unchanged. k-means found 8 source clusters; "
+            "when one cluster at a time is held out, mean accuracy over the held-out clusters is 0.47 for RF, 0.49 "
+            "for SVM and 0.50 for LR, against 0.61 to 0.63 under the grouped splits. These results need caution, "
+            "because holding out a cluster also changes the class distribution."),
+          Paragraph("5.5 Other tomato datasets (RQ3)", h2),
+          table([["Test data (task, n)", "Metric", "RF", "SVM", "LR"],
+                 ["Our test split (6 classes, 118-119)", "Macro-F1", "0.613", "0.615", "0.595"],
+                 ["PlantDoc new (6 classes, 310)", "Macro-F1", "0.290", "0.330", "0.329"],
+                 ["Nazirpur (2 classes, 378)", "Macro-F1, 2 classes", "0.245", "0.234", "0.213"],
+                 ["Brahmanbaria (healthy vs diseased, 1,035)", "Healthy recall", "0.03", "0.17", "0.12"],
+                 ["", "Balanced accuracy", "0.48", "0.52", "0.50"]],
+                [5.0, 3.4, 2.53, 2.53, 2.53], "Cross-dataset evaluation. One model is trained on each of the ten grouped "
+                "splits and applied unchanged to every external dataset; external results are means over these ten "
+                "models. The in-domain row is the mean over the same ten models' own test splits (118 or 119 "
+                "images each) and is given as a reference. Compare within rows only. This run was made on a second "
+                "machine with the same library versions; its features are not byte-identical to the first "
+                "machine's, and RF, whose threshold splits are the most sensitive to small feature differences, "
+                "scores 0.613 here against 0.600 in Table 5 (SVM and LR agree within 0.003). Table 5 keeps the "
+                "original result."),
+          bullets(["Performance falls sharply on every external set, for all three models.",
+                   "Healthy leaves from other sources are mostly called diseased; on Brahmanbaria balanced accuracy "
+                   "is at chance.",
+                   "PlantDoc images that overlap with our data score far higher than new ones (RF 0.81 against 0.29).",
+                   "A classifier tells our images from external ones with ROC AUC 0.85 to 0.99 using the same "
+                   "features, so the feature distributions shift between sources."]),
+          Paragraph("5.6 Explainability (RQ4)", h2),
+          bullets(["Colour is the most important group (true-class probability drop 0.164, texture 0.083, shape, "
+                   "edge and lesion 0.039).",
+                   "Rankings are stable across folds (rank correlation 0.90) but change under strong contrast (0.17) "
+                   "and across datasets (RF 0.61 with PlantDoc, -0.01 with Nazirpur). Where a model performs poorly, "
+                   "its importances may reflect that dataset's quirks more than disease cues."]),
+          fig(OLD / "fig3_feature_effects.png", 11.5, "Feature-level effects (ROC AUC minus 0.5; positive means "
+              "higher in diseased leaves) in four datasets."),
+          P("Only 2 of 105 features keep the same direction with an effect of at least 0.1 in all four datasets: the "
+            "share of yellow-orange leaf pixels and the skewness of the green-red channel. These features may "
+            "capture visual characteristics associated with yellowing and browning, but this is a preliminary feature-level finding and not evidence of universally "
+            "reliable disease markers. Confidence intervals have not yet been calculated, and further validation is "
+            "needed.")]
 
     # ------------------------------------------------------------------ 6 challenges
-    s += [Paragraph("6. Challenges and how we are handling them", h1),
-          table([["Challenge", "Type", "What we did or will do"],
-                 ["Dataset much smaller than described (830 photos, not 7,200), imbalanced, no usable split",
-                  "Data", "Built our own grouped splits on the raw photos; class weights; supplied split audited and "
-                  "kept only as a reference."],
-                 ["Same photo filed under two diseases", "Data", "Removed the 9 photos and their copies (17 images)."],
-                 ["A third of the data also in PlantDoc, 25 with different labels", "Data",
-                  "Overlapping images excluded from the external test and scored separately; labels not changed "
-                  "until reviewed."],
-                 ["Suspected label noise (21 septoria files named early blight; 139 audit flags)", "Data",
-                  "Blind visual review planned; results will be re-run with and without suspect images."],
-                 ["Photos from one capture session, taken seconds apart, can fall on both sides of a split",
-                  "Data", "Found from photo timestamps; a sensitivity run that groups by session is planned."],
-                 ["A few rotated copies escape the flip-aware duplicate check", "Data",
-                  "Documented; they affect all experiments equally, so comparisons stand. A rotation-aware rule is "
-                  "already used for the supplied set."],
-                 ["One test split too noisy (RF 0.665 on one split, 0.600 on average)", "Modelling",
-                  "Ten repeated grouped splits with tuning inside each, paired tests with Holm correction."],
-                 ["RF overfits (training 1.00, validation 0.54 to 0.58)", "Modelling",
-                  "Depth and leaf-size grid; compared against regularised LR and SVM; robustness and transfer "
-                  "measured, which is where overfitting shows."],
-                 ["GrabCut masks changed between runs", "Modelling", "Seeded OpenCV before each call; masks now "
-                  "identical across runs."],
-                 ["Gray World shrinks the colour-based leaf mask", "Modelling",
-                  "Reported as a confound; a run with the mask fixed from the original image is planned."],
-                 ["Early blight and septoria confused both ways", "Error analysis",
-                  "Linked to the suspected label noise; will be re-checked after the label review."],
-                 ["Healthy leaves from other datasets called diseased", "Error analysis",
-                  "Domain classifier shows the feature distributions shift; led to the multi-source plan in "
-                  "Section 8."],
-                 ["Small differences on a second machine (RF 0.613 against 0.600)", "Reproducibility",
-                  "Every comparison is made within one machine; SVM and LR reproduce within 0.003."]],
-                [5.6, 2.3, 8.1], "Challenges met so far.")]
+    s += [CondPageBreak(7 * cm), Paragraph("6. Challenges and how we are handling them", h1),
+          table([["Challenge", "What we did or will do"],
+                 ["Dataset far smaller than described, imbalanced, leaky split", "Own grouped splits on the raw "
+                  "photos, balanced class weights"],
+                 ["Duplicates, cross-class copies, PlantDoc overlap", "Grouped, removed, or scored separately"],
+                 ["Suspected label noise (early blight vs septoria)", "Blind visual review; re-run with and without "
+                  "suspect images"],
+                 ["Capture-session photos can cross splits", "Sensitivity run grouped by session"],
+                 ["Single split too noisy; splits not independent", "Ten splits, paired tests with correction for "
+                  "overlap"],
+                 ["RF overfits", "Regularised grid; compared with LR and SVM"],
+                 ["Gray World changes the leaf mask", "Re-run with the mask fixed from the original image"],
+                 ["Poor transfer to other datasets", "Multi-source training in the final paper (Section 8)"]],
+                [7.2, 8.8], "Challenges so far.")]
 
     # ------------------------------------------------------------------ 7 revisions
     s += [Paragraph("7. Revisions to the original plan", h1),
           table([["Synopsis", "Now", "Reason"],
-                 ["7,200 balanced images with the supplied 840/240/120 split; no class weights",
-                  "813 raw photos, ten grouped 70/15/15 splits, balanced class weights",
-                  "The 7,200 images are augmented copies of the raw photos and the supplied split leaks (Section 3)."],
-                 ["RF as the main model, SVM and LR as a brief check", "All three evaluated in full; RF still used for "
-                  "importances", "The three models score the same, and they differ in robustness and in how stable "
-                  "their explanations are."],
-                 ["Perturbations of illumination, contrast and background", "50 conditions, including blur, resolution, "
-                  "noise and occlusion; augmentation and normalisation tested as remedies",
-                  "Resolution and blur turned out to matter most; testing remedies answers RQ2 more fully."],
-                 ["No shortcut analysis", "Metadata model, resolution and compression controls, source clusters",
-                  "Image size alone predicts the class far above chance."],
-                 ["PlantCity as an outside test \"if time allows\"", "Outside test done now on PlantDoc and two "
-                  "Bangladeshi datasets; PlantCity remains a candidate", "The shortcut results made transfer the most "
-                  "informative next experiment, and the PlantDoc overlap had to be checked anyway."],
-                 ["Importance stability across folds and perturbations", "Also across datasets, plus feature effects "
-                  "measured without a model", "Model-based explanations collapse where the model fails."],
-                 ["Hand-drawn mask evaluation, extra model families", "Deferred", "Time goes to the experiments "
-                  "that answer the research questions."]],
-                [4.6, 5.6, 5.8], "Changes to the plan and why.")]
+                 ["7,200 balanced images, supplied split", "813 raw photos, ten grouped splits", "Augmented copies "
+                  "and a leaky split (Section 3)"],
+                 ["RF main, SVM and LR as a check", "All three in full", "They score alike but differ in "
+                  "robustness and stability"],
+                 ["Lighting, contrast, background", "50 conditions plus two remedies", "Blur and resolution "
+                  "matter most"],
+                 ["No shortcut analysis", "Metadata, resolution and cluster controls", "Image size predicts the "
+                  "class above chance"],
+                 ["Outside test if time allows", "Done on three datasets", "Transfer became the key question"]],
+                [4.8, 5.4, 5.8], "Changes to the plan.")]
 
     # ------------------------------------------------------------------ 8 plan
-    s += [Paragraph("8. Plan for the final paper (24 December)", h1),
-          P("So far, models trained on one source mostly learned that source, and their explanations did too. For the "
-            "final paper we will train on several sources at once and explain individual features."),
-          bullets(["<b>Multi-source evaluation.</b> Pool our photos with the external tomato datasets, plus further "
-                   "field, web and laboratory sources {6-8}, removing cross-source duplicates with our duplicate "
-                   "rule. We have collected and de-duplicated these sources. Models will be trained on all sources but "
-                   "one and tested on the held-out source (leave-one-source-out), the protocol used in domain "
-                   "generalisation {24}.",
-                   "<b>Better features.</b> Leaf-relative lesion features (the share of yellow, brown and dark tissue "
-                   "on the leaf, and how lesions differ in colour from the healthy tissue of the same leaf), designed "
-                   "to be less sensitive to camera colour.",
-                   "<b>Learned feature extractors, still with classical classifiers.</b> Colour and texture "
-                   "\"visual words\" learned with k-means {52-55}, and pretrained networks used only to extract "
-                   "features {46, 49, 50}, with no network training. RF, SVM and LR stay the classifiers.",
-                   "<b>Feature-level explanation.</b> The effect of every feature in every source, with bootstrap "
-                   "confidence intervals, and a rule for which features keep the same effect across sources. We will "
-                   "compare this with model-based importance and test whether models built only on stable features "
-                   "transfer better.",
-                   "<b>Open checks.</b> Label review, a capture-session sensitivity run, a matched random-holdout "
-                   "control for leave-one-cluster-out, and Gray World with a fixed mask."]),
-          table([["Period", "Work"],
-                 ["14 Nov to 30 Nov", "Multi-source evaluation with the current features; label review."],
-                 ["1 Dec to 12 Dec", "Lesion features, learned extractors, feature-level explanation with "
-                  "confidence intervals."],
-                 ["13 Dec to 24 Dec", "Sensitivity checks, error analysis, IEEE paper (5 to 6 pages) and "
-                  "presentation."]],
-                [4.0, 12.0], "Timeline to the final paper.")]
+    s += [Paragraph("8. Plan for the final paper", h1),
+          bullets(["<b>Multi-source evaluation:</b> train on several tomato sources and test on a held-out source "
+                   "{24}.",
+                   "<b>New features:</b> leaf-relative lesion features, k-means colour and texture words {52}, "
+                   "and features from frozen pretrained networks {46, 50}, all with classical classifiers.",
+                   "<b>Feature-level explanation:</b> per-source effects with confidence intervals, and whether "
+                   "stable features transfer better.",
+                   "<b>Open checks:</b> label review, capture-session run, and Gray World with a fixed mask."])]
+
+    # ------------------------------------------------------------------ 9 generative AI
+    link = "https://claude.ai/share/01ba6347-c7e4-4de1-8b76-2cf934b0d8c2"
+    link2 = "https://claude.ai/artifact/3k51b6Afp3BxGbtRPHtQFq#30c15de8-5d19"
+    s += [Paragraph("9. Use of generative AI", h1),
+          P(f'<link href="{link}" color="#2a78d6">{link}</link>'),
+          P(f'<link href="{link2}" color="#2a78d6">{link2}</link>')]
 
     # ------------------------------------------------------------------ references
     s += [Paragraph("References", h1)]

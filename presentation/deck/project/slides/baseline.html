@@ -1,0 +1,12 @@
+<section id="baseline" class="alt">
+<p class="eyebrow">SINGLE SOURCE · TRANSFER</p>
+<h2>Trained on our photos, the models fail elsewhere</h2>
+<div class="cards">
+<div class="card in" style="--i:0;"><p class="big">0.60</p><h3>Our own test split</h3><p class="small">Macro-F1, six classes, RF (SVM 0.62, LR 0.60), 10 grouped splits</p></div>
+<div class="card o in" style="--i:1;"><p class="big o">0.29–0.33</p><h3>New PlantDoc images</h3><p class="small">Macro-F1, same six classes, 310 images with no copy in our data</p></div>
+<div class="card o in" style="--i:2;"><p class="big o">3–17%</p><h3>Healthy Bangladeshi leaves</h3><p class="small">recognised as healthy (Brahmanbaria); balanced accuracy 0.48–0.52, chance level</p></div>
+</div>
+<p class="lead" style="margin-top:56px;">The explanations broke with them: RF feature rankings agree 0.87 between our own splits, 0.61 with PlantDoc and −0.01 with Nazirpur.</p>
+<p class="foot">A classifier tells our images from the external ones with ROC AUC 0.85–0.99 using the same 105 features.</p>
+<aside>Each of the ten trained models was applied unchanged to each external set; numbers are means over the ten. The label spaces differ (six classes, two classes, healthy versus diseased), so compare within a row, not across datasets.</aside>
+</section>

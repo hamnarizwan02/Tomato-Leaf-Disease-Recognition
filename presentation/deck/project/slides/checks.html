@@ -1,0 +1,12 @@
+<section id="checks">
+<p class="eyebrow">SENSITIVITY CHECKS AND ERRORS</p>
+<h2>Four things we checked before trusting the results</h2>
+<div class="cards4">
+<div class="card o in" style="--i:0;"><h3>Capture sessions</h3><p class="small">Grouping photos taken within 5 minutes on one camera lowers macro-F1: RF 0.61 → 0.55, SVM 0.62 → 0.58, LR 0.60 → 0.58. Some leakage had remained.</p></div>
+<div class="card b in" style="--i:1;"><h3>Source clusters</h3><p class="small">Held-out cluster accuracy 0.47–0.51, against 0.56–0.59 for random holdouts with the same class mix. Part of the drop is the source.</p></div>
+<div class="card in" style="--i:2;"><h3>Gray World</h3><p class="small">With the leaf mask taken from the captured image, colour casts stay harmless (0.99–1.00) and the clean loss shrinks to 0.01 (LR) and 0.04 (SVM).</p></div>
+<div class="card o in" style="--i:3;"><h3>Errors</h3><p class="small">On unseen sources, early blight is the hardest class (recall 0.15 formula, 0.40 CLIP), and models lean towards “diseased”.</p></div>
+</div>
+<p class="lead" style="margin-top:56px;">The main conclusions hold; the single-source scores are slightly optimistic.</p>
+<aside>The two PlantDoc overlap counts (263 of 830 and 296 of 813) are now reconciled image by image: different reference sets, and the second count includes every copy inside a matched duplicate group. A blind label review of 153 suspect images is prepared but not yet done.</aside>
+</section>

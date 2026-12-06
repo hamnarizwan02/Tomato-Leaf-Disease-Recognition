@@ -1,0 +1,16 @@
+<section id="sixclass" class="alt">
+<p class="eyebrow">MULTI-SOURCE · SIX CLASSES</p>
+<h2>Naming the disease is where the arms separate</h2>
+<div class="row">
+<div class="col" style="flex:0.9;">
+<div class="row" style="gap:40px;">
+<div class="col in" style="--i:0;"><p class="big o">0.33</p><p class="small">best formula or k-means macro-F1 on an unseen source (seen 0.55)</p></div>
+<div class="col in" style="--i:1;"><p class="big b">0.53</p><p class="small">frozen CLIP embedding with LR (seen 0.75)</p></div>
+</div>
+<p style="margin-top:32px;">Frozen deep features beat hand features on 6–7 of 7 held-out sources, but no difference is significant after Holm correction with only 7 sources.</p>
+<p style="margin-top:24px;">Every arm keeps a gap of 0.10–0.24 between seen and unseen sources.</p>
+</div>
+<img class="fig" src="/_blob/55c533b299f9350fba50598702abb24c" alt="Heatmap of six-class macro-F1 per held-out source for the best feature set of each arm" style="width:820px; height:532px;">
+</div>
+<aside>Six-class scoring uses macro-F1 over the classes present in each held-out source; Brahmanbaria has no disease names, so 7 sources are scored. CLIP concepts reach 0.47 and ResNet-50 0.45.</aside>
+</section>

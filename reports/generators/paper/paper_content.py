@@ -39,16 +39,16 @@ INTRO = [
           "other conditions [2], [3], [5]. Lightweight classical pipelines - segmentation, hand-crafted colour, "
           "texture and shape features, and a random forest (RF), support vector machine (SVM) or logistic "
           "regression (LR) - remain attractive for low-resource deployment because they are cheap and their inputs "
-          "are named, measurable quantities [13], [18]-[21]. That second property suggests an explanation that "
+          "are named, measurable quantities [18]-[20]. That second property suggests an explanation that "
           "does not depend on a particular model: if a feature truly reflects disease, its relation to the label "
           "should hold whatever camera, field or website the image came from."),
     ("p", "We started from 813 field photographs of six tomato classes from Pakistan and found two problems that "
           "together make single-dataset results uninformative. First, near-duplicate and rotated copies of the same "
-          "leaf inflate image-level splits: on the supplied 7,200-image augmented set, an RF scores 0.96 accuracy "
-          "with a random split but 0.66 when copies of one photograph are kept together. Second, models trained on "
-          "one source fail on others (macro-F1 0.21-0.33 on PlantDoc and a Bangladeshi field set), and their "
-          "feature-importance explanations collapse with them. We therefore pool eight public and private image "
-          "sources and ask three questions:"),
+          "leaf inflate image-level splits: on the supplied 7,200-image augmented set, an RF reaches macro-F1 0.96 "
+          "with a random image-level split but 0.66 when copies of one photograph are kept together. Second, models "
+          "trained on one source do poorly on others (macro-F1 0.29-0.33 on new PlantDoc images, and only 3-17% of "
+          "healthy Bangladeshi leaves recognised as healthy), and their feature-importance rankings change with them. "
+          "We therefore pool eight image sources and ask three questions:"),
     ("bullets", ["<b>RQ1</b> How well do classical models trained on several sources recognise disease on a source "
                  "they have never seen (leave-one-source-out, LOSO)?",
                  "<b>RQ2</b> How large is the gap between seen-source and unseen-source performance, and does it "
@@ -67,30 +67,30 @@ RELATED = [
     ("h1", "Related Work"),
     ("h2", "Laboratory versus field data"),
     ("p", "Mohanty et al. [2] reached 99.35% on held-out PlantVillage images but about 31% on images from other "
-          "sources; Ferentinos [3] and Barbedo [4] report the same pattern and attribute it to covariate shift and "
-          "background. Noyan [5] classified PlantVillage far above chance from eight background pixels, a direct "
-          "sign of capture bias. Field collections followed: PlantDoc [6], Tomato-Village [7], PlantWild [8] and "
-          "recent regional sets from Pakistan [9] and Bangladesh [10]-[12]. Each is normally evaluated within "
-          "itself."),
+          "sources. Ferentinos [3] trained on 87,848 images of 25 species and found that field photographs must be "
+          "part of the training data for a model to recognise field photographs well. Noyan [5] classified "
+          "PlantVillage far above chance from eight background pixels, a direct sign of capture bias. Field "
+          "collections followed: PlantDoc [6], Tomato-Village [7], PlantWild [8] and recent regional sets from "
+          "Pakistan [9] and Bangladesh [10], [11]. Each is normally evaluated within itself."),
     ("h2", "Classical features"),
     ("p", "Classical pipelines describe texture with co-occurrence statistics [14] and local binary patterns [15], "
           "colour with moments and histograms, and classify with SVMs [16] or random forests [17]; tomato-specific "
-          "examples include Gabor features [18], SIFT-based texture [19] and comparisons with CNNs [20], [21]. "
-          "Bag-of-visual-words models [52], [53] learn colour and texture prototypes with k-means [54], [55] instead "
-          "of fixing them by formula."),
+          "examples include Gabor features [18], texture and colour features on PlantVillage [19] and comparisons "
+          "with CNNs [20]. These studies report promising results on controlled or small collections and rarely test "
+          "on a second dataset. Bag-of-visual-words models [52], [53] learn colour and texture prototypes with "
+          "k-means [55] from the data, where hand-crafted features fix them by formula."),
     ("h2", "Distribution shift, shortcuts and leakage"),
-    ("p", "Datasets carry their own signatures [23], and leave-domain-out evaluation shows that many domain-"
-          "generalisation methods do not beat plain training [24], [25]. Shortcut learning [29] and source-specific "
-          "signals in medical imaging [30], [31] show that external accuracy alone does not prove a model uses the "
-          "pathology. Duplicates across training and test sets are a common leakage route [32], [33], and grouped "
+    ("p", "Datasets carry their own signatures [23], and under careful leave-domain-out evaluation many "
+          "domain-generalisation methods do no better than plain training [24]. Shortcut learning [29] and "
+          "source-specific signals in medical imaging [31] show that external accuracy alone does not prove a model "
+          "uses the pathology. Duplicates across training and test sets are a common leakage route [32], and grouped "
           "splitting is the remedy for structured data [34]."),
     ("h2", "Explaining models and features"),
-    ("p", "Impurity importance is biased [36], permutation importance extrapolates under correlated features [37], "
-          "and importance changes across equally good models [38]; local explainers disagree [39]-[41]. Rudin [42] "
-          "argues for inherently interpretable models. Concept-based methods express a model through named "
-          "concepts [44], [45], and CLIP [46] makes concept scores available without concept labels [47], [48]. "
-          "Toda and Okura [43] visualised a PlantVillage CNN but on one laboratory dataset. We instead define "
-          "explanation at the level of features and require it to replicate across sources."),
+    ("p", "Permutation importance extrapolates under correlated features [37], and importance changes across "
+          "equally good models [38]. Rudin [42] argues for inherently interpretable models. Concept-based methods "
+          "express a model through named concepts [44], [45], and CLIP [46] makes concept scores available without "
+          "concept labels [47], [48]. Toda and Okura [43] visualised a PlantVillage CNN on one laboratory dataset. "
+          "We define explanation at the level of single features and require it to replicate across sources."),
 ]
 
 DATA_METHODS = [
@@ -162,6 +162,48 @@ def source_table():
     return ("table", "tab:sources", "Image sources after cross-source de-duplication. Classes: six-class labels "
             "present + extra disease classes used only in the binary task.",
             ["Source", "Origin", "Images", "Healthy", "Classes"], rows, [0.21, 0.37, 0.14, 0.14, 0.14], False)
+
+
+def feedback_table():
+    import pandas as pd
+    fb = Path("F:/NUST/ML/runs/p5_final/results/feedback/summary.csv")
+    s = pd.read_csv(fb).set_index(["variant", "model"])
+    g = lambda v, m, c="test_macro_f1_mean": f"{s.loc[(v, m), c]:.2f}"
+    tri = lambda v, c="test_macro_f1_mean": [g(v, "rf", c), g(v, "svm", c), g(v, "lr", c)]
+    rows = [["Reference, 105 features"] + tri("all"),
+            ["Capture sessions grouped (5 min)", "0.55", "0.58", "0.58"],
+            ["One feature per |rho| >= 0.9 cluster (70)"] + tri("reduced_rho0.9"),
+            ["One feature per |rho| >= 0.8 cluster (52)"] + tri("reduced_rho0.8"),
+            ["Regularised RF (depth 4-12, leaf >= 5)", g("all", "rf_regularised"), "-", "-"],
+            ["153 suspects removed from training"] + tri("all_train_without_suspects"),
+            ["Reference, non-suspect test images only"] + tri("all", "test_macro_f1_nonsuspect_mean")]
+    return ("table", "tab:checks", "Checks on our raw photographs: test macro-F1, mean over 10 grouped splits.",
+            ["Variant", "RF", "SVM", "LR"], rows, [0.58, 0.14, 0.14, 0.14], False)
+
+
+def compare_table():
+    rows = [["Mohanty et al. [2]", "CNN", "0.99 (PlantVillage)", "0.31 (web images)", "Acc."],
+            ["Ours, supplied set", "RF, hand", "0.96 (random split)", "0.66 (grouped split)", "F1"],
+            ["Ours, raw photos", "RF/SVM/LR, hand", "0.60-0.62 (grouped)", "0.29-0.33 (PlantDoc)", "F1"],
+            ["Ours, 8 sources, T1", "LR, hand + lesion", "0.82 (seen)", "0.66 (unseen)", "BA"],
+            ["Ours, 8 sources, T2", "LR, hand + lesion", "0.55 (seen)", "0.33 (unseen)", "F1"],
+            ["Ours, 8 sources, T2", "LR, CLIP emb.", "0.75 (seen)", "0.53 (unseen)", "F1"]]
+    return ("table", "tab:compare", "Reported scores against ours: a test that resembles the training data and "
+            "a harder one. Acc. = accuracy, F1 = macro-F1, BA = balanced accuracy; metrics and class sets differ, "
+            "so rows show the size of the drop rather than a ranking.",
+            ["Study", "Model", "Like training", "Harder test", "Metric"], rows, [0.19, 0.17, 0.23, 0.25, 0.16],
+            False)
+
+
+def err_table():
+    import pandas as pd
+    r = pd.read_csv(RUN / "results" / "error_analysis" / "per_class_recall.csv")
+    w = r.pivot(index="class", columns="set", values="recall_mean_over_sources")
+    nice = {"early_blight": "Early blight", "late_blight": "Late blight", "septoria_leaf_spot": "Septoria leaf spot",
+            "leaf_mold": "Leaf mold", "yellow_leaf_curl_virus": "Yellow leaf curl virus", "healthy": "Healthy"}
+    rows = [[nice[c], f"{w.loc[c, 'hand+lesion']:.2f}", f"{w.loc[c, 'clip']:.2f}"] for c in nice]
+    return ("table", "tab:err", "Six-class recall on unseen sources (LR, mean over held-out sources containing the "
+            "class).", ["Class", "Hand + lesion", "CLIP embedding"], rows, [0.5, 0.25, 0.25], False)
 
 
 FIG = RUN / "results" / "figures"
@@ -262,11 +304,47 @@ def results_blocks():
     return [
         ("h1", "Results"),
         ("h2", "Single-source baseline"),
-        ("p", "On our own photographs, grouping near-duplicates lowers RF accuracy on the supplied augmented set from "
-              "0.96 (random image-level split; 98.7% of test images have a relative in training) to 0.66 +/- 0.06 "
-              "(grouped split, 10 seeds). Trained on our raw set alone, the models reach macro-F1 0.29-0.33 on "
-              "independent PlantDoc images and 0.21-0.25 on Nazirpur, and recognise only 3-17% of healthy "
-              "Brahmanbaria leaves. This motivates the multi-source design."),
+        ("p", "On the supplied augmented set, grouping near-duplicates lowers RF macro-F1 from 0.96 (random "
+              "image-level split; 98.7% of test images have a relative in training) to 0.66 +/- 0.06 (grouped split, "
+              "10 seeds). On our 813 raw photographs the three models reach macro-F1 0.60-0.62 on grouped splits and "
+              "do not differ significantly. RF fits its training data perfectly (training macro-F1 1.00 against "
+              "0.54-0.58 on validation), a gap consistent with overfitting; Section V-B tests a regularised forest. "
+              "Confidence is informative: answering only "
+              "the most confident half of the test images raises accuracy from 0.61-0.63 to 0.78-0.81. Trained on "
+              "our raw set alone, the models reach macro-F1 0.29-0.33 on new PlantDoc images (six classes) and "
+              "recognise only 3-17% of healthy Brahmanbaria leaves. This motivates the multi-source design."),
+        ("h2", "Sensitivity checks"),
+        ("p", "<b>Capture sessions.</b> Photographs taken seconds apart by the same camera are not near-duplicates "
+              "but can show the same plant. Merging same-class duplicate groups whose EXIF capture times are at most "
+              "five minutes apart (279 images have a time; 769 groups become 619) lowers grouped macro-F1 from "
+              "0.61 to 0.55 for RF, 0.62 to 0.58 for SVM and 0.60 to 0.58 for LR. The single-source estimate "
+              "therefore still contained some leakage; only 24 images in our multi-source data sit in a session "
+              "that spans two sources. <b>Source clusters.</b> Holding out one of eight metadata clusters gives "
+              "accuracy 0.47-0.51, against 0.56-0.59 for random holdouts with the same size and class mix, so part "
+              "of the drop is linked to the source and part to the changed class mix. <b>Gray World.</b> Plain "
+              "Gray World normalisation [26] removes the effect of colour casts but lowers clean macro-F1 by "
+              "0.05-0.06, partly because it changes the hue-based leaf mask. With the mask taken from the captured "
+              "image, colour-cast robustness stays at 0.99-1.00 and the clean loss shrinks to 0.01 for LR and 0.04 "
+              "for SVM; RF still loses 0.06. <b>Leaf mask under lighting.</b> The hue-gate mask of each clean "
+              "image overlaps the mask of the same image under the brightness, colour-cast, contrast, gamma and "
+              "shadow perturbations with mean IoU 0.91-0.99 for moderate changes. Strong darkening is the weak "
+              "point: at gamma 0.5 and contrast 0.5 the mean IoU is 0.81 and 13-15% of masks fall below 0.5, "
+              "and a deep shadow (0.7) gives 0.86."),
+        feedback_table(),
+        ("p", "<b>Feature redundancy.</b> Of the 5,460 pairs of hand features, 124 have Spearman |rho| of at "
+              "least 0.9 (for example GLCM energy at two distances, or V, L and G channel statistics). Keeping one "
+              "feature per correlated cluster, chosen on the training rows of each split, leaves 70 features at "
+              "|rho| 0.9 and 52 at 0.8, and changes macro-F1 by -0.03 to 0.00 (Table II). The redundant features "
+              "therefore cost little accuracy, but they split permutation importance between near-copies [37], "
+              "which is one reason we explain single features by their own effect. <b>Regularised RF.</b> Limiting "
+              "depth to 4-12 and leaves to at least 5 images lowers training macro-F1 from 1.00 to 0.91 but also "
+              "lowers test macro-F1 from 0.61 to 0.59; LR, with training macro-F1 0.77, reaches 0.60. The gap is "
+              "smaller, but the test score is limited by the data rather than by tree depth. <b>Suspected labels.</b> "
+              "Removing the 153 suspects (confident-learning flags and septoria files named early blight) from "
+              "training changes test macro-F1 by -0.01 to +0.01. The same models score 0.66-0.73 on the test "
+              "images that are not suspects, against 0.60-0.62 on all of them. The flags come from out-of-fold "
+              "predictions of the same features, so this is an upper bound on the effect of label errors, not a "
+              "proof that the suspects are wrong."),
         ("h2", "Unseen-source performance by extractor arm (RQ1, RQ2)"),
         t_main,
         ("fig", "fig:arms", str(FIG / "p3_arms_loso_vs_seen.png"),
@@ -280,7 +358,7 @@ def results_blocks():
               f"seen {f(co.seen_mean)}), higher than hand features on {int(pc.wins)} of {int(pc.n_sources)} "
               f"held-out sources (Wilcoxon p = {pc.p_wilcoxon:.3f}, Holm-adjusted {pc.p_holm:.2f}); the CLIP "
               f"embedding reaches {f(cl.loso_mean)} and ResNet-50 {f(rn.loso_mean)}, close to the formula "
-              f"features. Linear models transfer best: with hand + lesion features the RF scores "
+              f"features. LR transfers better than RF here: with hand + lesion features the RF scores "
               f"{f(rfb.loso_mean)} unseen and {f(rfb.seen_mean)} seen, and it rarely predicts healthy on a new "
               f"source (healthy recall {f(rfb.healthy_recall_mean)} vs {f(hl.healthy_recall_mean)} for LR)."),
         ("p", f"Six-class diagnosis is where the arms separate. Formula and k-means features reach at most "
@@ -298,17 +376,30 @@ def results_blocks():
          "Healthy vs diseased, per held-out source, best set of each arm.", False),
         ("fig", "fig:heat6", str(FIG / "p3_heatmap_six.png"),
          "Six classes (macro-F1 over the classes present), per held-out source, best set of each arm.", False),
-        ("p", f"Performance depends strongly on the held-out source (Fig. 2). Nazirpur is the hardest for the "
+        ("p", f"Performance depends strongly on the held-out source (Figs. 2 and 3). Nazirpur is the hardest for the "
               f"formula features ({f(naz.primary.iloc[0])}); a domain classifier separates it from our photographs "
               f"with AUC 0.98."),
+        ("h2", "Error analysis"),
+        err_table(),
+        ("p", "Errors on unseen sources follow two patterns (Table IV, LR). In the six-class task, early "
+              "blight is the hardest class for every arm (recall 0.15 with hand + lesion features, 0.40 with the CLIP "
+              "embedding), and the CLIP errors are mostly confusions among the blights and septoria, which share "
+              "brown, spotted lesions. With formula features the most frequent error is a healthy leaf called "
+              "diseased, about 5-7% of a source's images for each of septoria, yellow leaf curl and leaf mold. In "
+              "the binary task the errors are one-sided: disease detection is 0.77-0.97 on most sources, while "
+              "healthy recall ranges from 0.24 to 0.90, so on a new source the models lean towards 'diseased'. "
+              "PlantVillage is the exception for formula features (healthy recall 0.90, disease detection 0.50): "
+              "laboratory leaves on a plain background look healthy to features learned mostly from field and web "
+              "photographs. Nazirpur has the lowest disease detection (0.54-0.59), and the domain classifier "
+              "separates it from our photographs with AUC 0.98."),
         ("h2", "Feature-level explanation (RQ3)"),
-        ("p", f"Of {len(st)} named features, {int(st.stable.sum())} are source-stable (Table III, Fig. 4). "
+        ("p", f"Of {len(st)} named features, {int(st.stable.sum())} are source-stable (Table V, Fig. 4). "
               f"Leaf-relative lesion features are the most reliable family ({int(les.stable.sum())} of {len(les)}): "
               f"the yellow and non-green fractions of the leaf, the lesion-minus-tissue shift in b* and the size of "
               f"the largest spot are higher in diseased leaves on all seven eligible sources. Of the 105 hand "
               f"features only {int(hand.stable.sum())} qualify, chiefly the yellow-orange hue share. The k-means "
-              f"codebook, learned without labels, isolates the same signal in a form that can be shown rather than "
-              f"defined: its stable words are browns, olives, ochres and near-black (Fig. 5), while the green "
+              f"codebook, learned without labels, isolates the same signal: "
+              f"its stable words, shown as colour swatches in Fig. 5, are browns, olives, ochres and near-black, while the green "
               f"words have negative effects that are not stable. Only one CLIP concept is stable."),
         t_stab,
         ("fig", "fig:stable", str(FIG / "p3_stable_features.png"),
@@ -321,34 +412,51 @@ def results_blocks():
               f"{rho.max():.2f} across folds. The L1-LR on CLIP concepts, the strongest unseen-source model, keeps "
               f"sign-stable weights on {len(ctx)} context concepts in every LOSO fold - plain background (towards "
               f"healthy), in hand and studio (towards diseased) - alongside symptom concepts such as necrotic edges "
-              f"and target spots. Part of its advantage comes from capture context that happens to be shared "
-              f"between sources, not from symptoms."),
+              f"and target spots. Part of its advantage therefore comes from capture context that is shared "
+              f"between sources."),
         t_sel,
-        ("p", f"Restricting models to stable features does not improve transfer (Table IV): formula L1-LR "
+        ("p", f"Restricting models to stable features does not improve transfer (Table VI): formula L1-LR "
               f"{f(sel[('formula', 'all', 'l1lr')])} to {f(sel[('formula', 'selected', 'l1lr')])}, k-means "
               f"{f(sel[('kmeans', 'all', 'l1lr')])} to {f(sel[('kmeans', 'selected', 'l1lr')])}, and CLIP concepts "
               f"lose {f(sel[('concepts', 'all', 'l1lr')] - sel[('concepts', 'selected', 'l1lr')])} because the "
               f"context concepts carry transferable signal. Stability identifies which features mean the same thing "
               f"everywhere; the other features still add predictive, if less interpretable, information."),
         ("h1", "Discussion"),
-        ("p", "Three points stand out. First, pooling sources is what makes classical models transfer at all: "
-              "unseen-source balanced accuracy of about 0.66 with formula features, against near-collapse when "
-              "training on one source. Second, the two learned extractors behave differently. The k-means words "
-              "transfer about as well as the formulas and add no accuracy, but they make the colour signal visible. "
-              "Frozen deep features help little for healthy versus diseased (except the concept scores, which partly "
-              "use context) but substantially for six-class diagnosis, where hand-crafted colour and texture "
-              "statistics cannot separate diseases across cameras; the gap between seen and unseen sources remains "
-              "for every arm. Third, feature-level explanation is possible and informative when it is required to "
+        ("p", "Three points stand out. First, with pooled training, classical models recognise disease on an unseen "
+              "source with balanced accuracy of about 0.66 using formula features, while models trained on our "
+              "photographs alone were near chance on healthy Bangladeshi leaves. The two settings use different test "
+              "sets, so this is an observation and not a controlled comparison. Second, the two learned extractors "
+              "behave differently. The k-means words transfer about as well as the formulas and add no accuracy, but "
+              "they make the colour signal visible. Frozen deep features add little for healthy versus diseased, "
+              "apart from the concept scores, which partly use context. For six-class diagnosis the CLIP embedding "
+              "is higher on average (0.53 against 0.33) and on most held-out sources, although with seven sources "
+              "the difference is not significant after Holm correction; the gap between seen and unseen sources "
+              "remains for every arm. Third, feature-level explanation is informative when it is required to "
               "replicate across sources: a short list of leaf-relative yellowing, browning and lesion-size "
               "measurements behaves the same way on laboratory, web and field images from three countries, which a "
-              "model's importance ranking does not reveal. Accuracy and interpretability therefore pull apart: the "
-              "most transferable diagnostic representation (a 512-d embedding) is the least interpretable."),
+              "model's importance ranking does not show. The most transferable diagnostic representation (a 512-d "
+              "embedding) is also the least interpretable."),
+        compare_table(),
+        ("p", "<b>Comparison with previous studies.</b> Table VII sets our numbers beside the best-known "
+              "reported drop. Mohanty et al. [2] reached 99.35% on held-out PlantVillage images and about 31% on "
+              "web images; Ferentinos [3] reported 99.53% on a laboratory-dominated collection. Classical tomato "
+              "studies report similarly high accuracy, but on PlantVillage with image-level splits [18]-[20], which "
+              "our supplied-set result suggests is optimistic: the same RF falls from 0.96 to 0.66 once copies of a "
+              "photograph are kept together. Our unseen-source scores are far below the published laboratory "
+              "figures, and the comparison is not like for like (different classes, metrics and models), but they "
+              "measure the setting that matters for deployment: a new camera, field or website."),
         ("p", "<b>Limitations.</b> Labels come from different annotators and protocols; 72 cross-source label "
-              "conflicts were recorded but not resolved. 'Diseased' mixes different diseases per source. Sources "
+              "conflicts were recorded but not resolved, and the blind review of 153 suspected label errors in our "
+              "own photographs [35] is still to be done. 'Diseased' mixes different diseases per source. Sources "
               "differ in size and class mix, and several contribute only some classes. The HSV leaf mask is "
               "heuristic and is not used by the deep extractors, which see the whole image; this favours context "
               "cues. Only frozen, generic deep extractors were tested, and the explanation analysis covers the "
-              "healthy-versus-diseased task only."),
+              "healthy-versus-diseased task only. The random forest still fits its training data closely; a regularised "
+              "forest narrows the gap (training macro-F1 0.91) without raising test scores, so more and cleaner "
+              "data, rather than smaller trees, is the remedy. With seven or eight held-out sources, the paired tests have little power."),
+        ("p", "<b>Reproducibility.</b> All splits, perturbations and codebooks are seeded; every number in this "
+              "paper is read from saved result files by the script that builds it, and the code, configurations "
+              "and run logs are in the project repository."),
         ("h1", "Conclusion"),
         ("p", "On a de-duplicated eight-source tomato benchmark with leave-one-source-out evaluation, classical models "
               "recognise disease on an unseen source with balanced accuracy of about 0.65-0.75. Six-class diagnosis "
@@ -360,13 +468,82 @@ def results_blocks():
     ]
 
 
+CITE = re.compile(r"\[\d+\](?:\s*(?:,|-|–)\s*\[\d+\])*")
+
+
+def renumber(blocks, abstract_text, refs):
+    """Number references by first citation and keep only cited ones. Citations are written with the
+    literature-review numbers ([6], [18]-[21], [44], [45]); ranges are expanded before renumbering."""
+    order = []
+
+    def keys(cluster):
+        nums, out = re.findall(r"\[(\d+)\]|(-|–)", cluster), []
+        i = 0
+        while i < len(nums):
+            n = int(nums[i][0])
+            if i + 2 < len(nums) and nums[i + 1][1]:
+                out += list(range(n, int(nums[i + 2][0]) + 1))
+                i += 3
+            else:
+                out.append(n)
+                i += 1
+        return out
+
+    def texts(b):
+        k = b[0]
+        if k in ("p", "h1", "h2"):
+            return [b[1]]
+        if k == "bullets":
+            return list(b[1])
+        if k == "table":
+            return [b[2]] + [str(c) for r in b[4] for c in r]
+        if k == "fig":
+            return [b[3]]
+        return []
+
+    for t in [abstract_text] + [t for b in blocks for t in texts(b)]:
+        for m in CITE.finditer(t):
+            for n in keys(m.group(0)):
+                if n not in order:
+                    order.append(n)
+    new = {old: i + 1 for i, old in enumerate(order)}
+
+    def fmt(cluster):
+        ns = sorted({new[n] for n in keys(cluster)})
+        parts, i = [], 0
+        while i < len(ns):
+            j = i
+            while j + 1 < len(ns) and ns[j + 1] == ns[j] + 1:
+                j += 1
+            parts.append(f"[{ns[i]}]" if j == i else (f"[{ns[i]}], [{ns[j]}]" if j == i + 1
+                                                       else f"[{ns[i]}]–[{ns[j]}]"))
+            i = j + 1
+        return ", ".join(parts)
+
+    sub = lambda t: CITE.sub(lambda m: fmt(m.group(0)), t)
+
+    def redo(b):
+        k = b[0]
+        if k in ("p", "h1", "h2"):
+            return (k, sub(b[1]))
+        if k == "bullets":
+            return (k, [sub(x) for x in b[1]])
+        if k == "table":
+            return b[:2] + (sub(b[2]), b[3], [[sub(str(c)) for c in r] for r in b[4]]) + b[5:]
+        if k == "fig":
+            return b[:3] + (sub(b[3]),) + b[4:]
+        return b
+
+    return [redo(b) for b in blocks], sub(abstract_text), [refs[n - 1] for n in order]
+
+
 def build():
     from render import to_latex, to_pdf
     blocks = INTRO + RELATED + DATA_METHODS[:3] + [source_table()] + DATA_METHODS[3:] + results_blocks()
-    refs = load_refs()
+    blocks, abs_text, refs = renumber(blocks, abstract(), load_refs())
     out = HERE / "out"
     out.mkdir(exist_ok=True)
-    meta = dict(META, abstract=abstract())
+    meta = dict(META, abstract=abs_text)
     to_latex(meta, blocks, refs, out / "paper.tex")
     to_pdf(meta, blocks, refs, out / "paper.pdf")
     print("wrote", out / "paper.tex", out / "paper.pdf")
@@ -384,7 +561,7 @@ def abstract():
             f"leave-one-source-out. We compare three feature arms under identical classical training: hand-crafted "
             f"and leaf-relative lesion formulas, k-means colour and texture words, and frozen deep extractors (CLIP, "
             f"ResNet-50) used without any training. Related near-duplicate images inflate a single-source benchmark "
-            f"from 0.66 to 0.96 accuracy, and single-source models collapse on other sources. With pooled training, "
+            f"from 0.66 to 0.96 macro-F1, and single-source models do poorly on other sources. With pooled training, "
             f"healthy-versus-diseased balanced accuracy on an unseen source is {f(o('bin', 'hand+lesion').loso_mean)} "
             f"with formula features and {f(o('bin', 'concepts').loso_mean)} with CLIP concept scores, but six-class "
             f"macro-F1 is only {f(six_nd)} with formula or k-means features and {f(o('six', 'clip').loso_mean)} with "

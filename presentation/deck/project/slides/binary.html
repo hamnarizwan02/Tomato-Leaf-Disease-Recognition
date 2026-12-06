@@ -1,0 +1,20 @@
+<section id="binary">
+<p class="eyebrow">MULTI-SOURCE · HEALTHY VS DISEASED</p>
+<h2>On an unseen source, about two in three right</h2>
+<div class="row">
+<img class="fig" src="/_blob/542040fdf1b0e5dc1683326f8d1c2618" alt="Bar chart per feature set: unseen-source scores with ticks for seen-source scores, for the healthy-versus-diseased and six-class tasks" style="width:420px; height:661px;">
+<div class="col">
+<table class="t">
+<tr><th style="width:52%;">LR, balanced accuracy</th><th style="width:24%;">Unseen</th><th style="width:24%;">Seen</th></tr>
+<tr><td>Hand + lesion</td><td>0.66</td><td>0.82</td></tr>
+<tr><td>K-means colour words</td><td>0.62</td><td>0.71</td></tr>
+<tr><td>CLIP concepts (24)</td><td>0.75</td><td>0.82</td></tr>
+<tr><td>CLIP embedding</td><td>0.72</td><td>0.91</td></tr>
+<tr><td>ResNet-50</td><td>0.67</td><td>0.85</td></tr>
+</table>
+<p class="small">Colour words lose the least (gap 0.09). CLIP concepts beat hand features on 8 of 8 sources (Wilcoxon p = 0.008; Holm 0.07).</p>
+<p class="small">RF transfers worse: hand + lesion 0.58 unseen, and it calls only 22% of healthy leaves healthy on a new source.</p>
+</div>
+</div>
+<aside>Chance is 0.5. Every held-out source counts once. The seen-source reference uses the same pooled data split within each source.</aside>
+</section>

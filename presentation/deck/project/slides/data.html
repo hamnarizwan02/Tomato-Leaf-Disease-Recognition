@@ -1,0 +1,12 @@
+<section id="data" class="alt">
+<p class="eyebrow">WHAT WE FOUND IN THE DATA</p>
+<h2>The dataset was not what it said</h2>
+<div class="cards4">
+<div class="card o in" style="--i:0;"><p class="big o">830</p><p class="small">original photos behind the advertised 7,200 images; the rest are augmented copies</p></div>
+<div class="card o in" style="--i:1;"><p class="big o">361 / 720</p><p class="small">supplied test images with a copy of the same photo in training or validation</p></div>
+<div class="card b in" style="--i:2;"><p class="big b">263</p><p class="small">raw photos also found in the public PlantDoc set, 25 of them with a different label</p></div>
+<div class="card b in" style="--i:3;"><p class="big b">0.49</p><p class="small">macro-F1 from image size and file size alone, about three times a random guess</p></div>
+</div>
+<p class="lead" style="margin-top:56px;">So every score had to be checked for leakage and shortcuts before we could trust it.</p>
+<aside>Also: 9 photos were filed under two diseases (removed with their copies, 17 images), and early blight and septoria look mislabelled in places. We kept 813 images in 769 duplicate groups.</aside>
+</section>

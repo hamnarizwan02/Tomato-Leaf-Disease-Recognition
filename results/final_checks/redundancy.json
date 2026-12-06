@@ -1,0 +1,11 @@
+{
+  "n_features": 105,
+  "n_pairs": 5460,
+  "pairs_ge_0_9": 124,
+  "pairs_ge_0_8": 252,
+  "kept_at_0.9": 69,
+  "features_in_multi_member_clusters_at_0.9": 52,
+  "kept_at_0.8": 52,
+  "features_in_multi_member_clusters_at_0.8": 71,
+  "suspects_in_manifest": 153
+}

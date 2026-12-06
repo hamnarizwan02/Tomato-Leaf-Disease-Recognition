@@ -675,3 +675,74 @@ source 0.58, smallest spread). (iii) Frozen deep features help little for health
 scores, which partly use capture context, §14) but substantially for six-class diagnosis (CLIP 0.53 vs formula 0.33,
 higher on 6 of 7 sources; not significant after correction). (iv) Linear models transfer best in every arm. (v) The
 seen-to-unseen gap remains 0.07–0.24 for every arm.
+
+## 16. Final checks: capture sessions, cluster control, Gray World mask, PlantDoc overlap, selective prediction (Verified run, 2026-12-05)
+
+Run dirs `F:/NUST/ML/runs/p5_final`, `p5_grayworld`, `p5_grayworld_fixedmask` (same machine as §11–§12, so the
+reference RF is 0.613, not 0.600). Commands: experiment_log 2026-12-05.
+
+**Capture sessions** (`scripts/30_session_groups.py`; `session/session_summary.json`, `session_vs_base.csv`). 279 of
+813 images carry an EXIF capture time. Duplicate groups of the same class and camera model whose captures are linked by
+gaps of at most 60 s / 300 s are merged: 769 → 640 / 619 groups (largest 60 images). Same protocol, 10 splits, all
+features, macro-F1:
+
+| Grouping | RF | SVM | LR |
+|---|---|---|---|
+| Duplicate groups (reference, this machine) | 0.613 ± 0.046 | 0.615 ± 0.026 | 0.595 ± 0.044 |
+| Sessions, 60 s | 0.577 ± 0.074 | 0.577 ± 0.073 | 0.579 ± 0.064 |
+| Sessions, 300 s | 0.548 ± 0.051 | 0.584 ± 0.052 | 0.581 ± 0.039 |
+
+Splits differ between groupings, so these are not paired comparisons. Same-session photos inflated the grouped
+estimate by about 0.01–0.07 (RF most). In the multi-source data only 6 session groups (24 images) span pk_raw and pd_raw.
+
+**Leave-one-cluster-out control** (`scripts/32_loco_matched_random.py`; `loco_control/summary.csv`, `metrics.csv`).
+Each of the 8 clusters vs 5 random holdouts of whole duplicate groups with the same per-class counts, same tuning.
+Mean accuracy, held-out cluster vs matched random: RF 0.465 vs 0.563, SVM 0.480 vs 0.590, LR 0.505 vs 0.586; the
+cluster is lower on 6 / 5 / 5 of 8 clusters. Part of the drop from about 0.61 is the changed size and class mix
+(matched random about 0.56–0.59); a further 0.08–0.10 is linked to the source cluster.
+
+**Gray World with the leaf mask fixed** (`configs/illum_grayworld_fixedmask.yaml`, `preprocess.illumination_mask:
+original`; `grayworld_check/summary.csv`). Lighting families only (colour cast, brightness, contrast, gamma).
+Clean macro-F1, none / Gray World / Gray World with the mask of the captured image: RF 0.613 / 0.560 / 0.556,
+SVM 0.615 / 0.553 / 0.576, LR 0.595 / 0.537 / 0.586. Colour-cast robustness 0.61–0.69 / 0.99–1.00 / 0.99–1.00.
+Fixing the mask recovers most of the clean loss for LR and SVM; RF still loses 0.06.
+
+**PlantDoc overlap reconciled** (`scripts/31_reconcile_plantdoc_overlap.py`; `plantdoc_reconcile/`). 263 (of 830,
+six PlantDoc classes, best match per PlantDoc file) vs 296 (of 813, any PlantDoc tomato image): 257 in both; 6 only in
+the first are removed cross-class images; of 39 only in the second, 35 are copies inside an already matched duplicate
+group, 3 match only PlantDoc classes outside our six, 1 is linked through another image.
+
+**Selective prediction** (main protocol, `results/protocol_main/selective.csv`). Accuracy when each model answers only
+its most confident share of test images, all features: 100% coverage RF 0.608, SVM 0.628, LR 0.609; 50% coverage
+RF 0.814, SVM 0.776, LR 0.802.
+
+**Label review**: blind sheet built (`scripts/33_label_review_sheet.py`, 153 suspects + 153 controls); reviews not
+yet done.
+
+## 17. Mid-semester feedback checks (Verified run, 2026-12-05)
+
+Run dir `F:/NUST/ML/runs/p5_final` (raw set, the same 10 grouped splits as §16, tuning on validation, refit on
+train+val). Script `scripts/35_feedback_checks.py --key <label_review>/KEY_do_not_show_reviewers.csv`; outputs in
+`results/feedback/` (`summary.csv`, `metrics.csv`, `redundancy.json`, `redundant_pairs.csv`, `mask_iou_summary.csv`).
+
+| Variant (test macro-F1, mean of 10) | RF | SVM | LR |
+|---|---|---|---|
+| Reference, 105 features | 0.613 | 0.615 | 0.595 |
+| One feature per \|rho\| ≥ 0.9 cluster (≈70 kept) | 0.582 | 0.612 | 0.571 |
+| One feature per \|rho\| ≥ 0.8 cluster (≈52 kept) | 0.597 | 0.601 | 0.578 |
+| Regularised RF (max_depth 4/8/12, min_samples_leaf 5/10/20) | 0.591 | – | – |
+| 153 suspects removed from train+val | 0.605 | 0.610 | 0.606 |
+| Reference scored on non-suspect test images only | 0.733 | 0.697 | 0.656 |
+
+- **Redundancy**: 124 of 5,460 hand-feature pairs have Spearman |rho| ≥ 0.9 (252 ≥ 0.8). Clusters are formed on the
+  train+val rows of each split. Removing redundancy changes macro-F1 by −0.031 to −0.003.
+- **RF overfitting**: training macro-F1 0.999 (reference grid) vs 0.907 (regularised); test 0.613 vs 0.591 (regularised
+  better on 2 of 10 splits). LR training 0.767, test 0.595.
+- **Suspected labels**: removing suspects from training changes test macro-F1 by −0.007 (RF), −0.005 (SVM), +0.011
+  (LR). Suspects are flagged from out-of-fold predictions of the same features, so the non-suspect score is an upper
+  bound, not evidence of mislabelling.
+- **Mask stability** (HSV mask, IoU clean vs perturbed, 813 images): mean IoU 0.91–0.99 for brightness 0.5–1.6, colour
+  cast ±0.3, contrast 0.7–2.0, gamma 0.7–1.5, shadow 0.3–0.5; 0.81 at gamma 0.5 and contrast 0.5 (13–15% of masks
+  below IoU 0.5), 0.83 at gamma 2.0, 0.86 at shadow 0.7.
+- **Comparison with prior work** (paper Table VII) uses only figures stated in the cited abstracts: Mohanty et al.
+  99.35% / about 31%; Ferentinos 99.53%.

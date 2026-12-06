@@ -9,7 +9,7 @@ from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import A4 as letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
@@ -57,7 +57,7 @@ def tex_inline(s: str) -> str:
 
 
 def to_latex(meta, blocks, refs, out: Path):
-    L = [r"\documentclass[conference]{IEEEtran}", r"\usepackage{graphicx,booktabs,cite,amsmath}",
+    L = [r"\documentclass[conference,a4paper]{IEEEtran}", r"\usepackage{graphicx,booktabs,cite,amsmath}",
          r"\usepackage[utf8]{inputenc}", r"\usepackage[T1]{fontenc}", r"\begin{document}",
          r"\title{" + tex_escape(meta["title"]) + "}",
          r"\author{" + r" \and ".join(r"\IEEEauthorblockN{" + tex_escape(a) + r"}\IEEEauthorblockA{" +

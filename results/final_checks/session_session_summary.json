@@ -1,0 +1,30 @@
+{
+  "n_images": 813,
+  "n_with_exif_time": 279,
+  "n_with_exif_time_per_class": {
+    "healthy": 72,
+    "septoria_leaf_spot": 56,
+    "early_blight": 55,
+    "yellow_leaf_curl_virus": 40,
+    "late_blight": 36,
+    "leaf_mold": 20
+  },
+  "runs": [
+    {
+      "gap_s": 60.0,
+      "merges": 129,
+      "groups_before": 769,
+      "groups_after": 640,
+      "largest_group": 60,
+      "images_in_merged_groups": 243
+    },
+    {
+      "gap_s": 300.0,
+      "merges": 150,
+      "groups_before": 769,
+      "groups_after": 619,
+      "largest_group": 60,
+      "images_in_merged_groups": 263
+    }
+  ]
+}

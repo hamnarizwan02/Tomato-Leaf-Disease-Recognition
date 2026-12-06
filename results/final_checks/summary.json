@@ -1,0 +1,11 @@
+{
+  "first_count": 263,
+  "second_count": 296,
+  "reasons": {
+    "in both": 257,
+    "copy in a duplicate group already matched (first count keeps one best match per PlantDoc file)": 35,
+    "removed image (cross-class copy), not in the 813": 6,
+    "matched only to PlantDoc classes outside our six": 3,
+    "linked to PlantDoc through another image": 1
+  }
+}

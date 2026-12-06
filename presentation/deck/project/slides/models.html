@@ -1,0 +1,11 @@
+<section id="models" class="alt">
+<p class="eyebrow">MODEL EXPLANATIONS</p>
+<h2>What the models rely on is not what is stable</h2>
+<div class="cards">
+<div class="card in" style="--i:0;"><p class="big">≈ 0</p><h3>RF importance vs stability</h3><p class="small">Spearman correlation −0.22 to 0.16 across held-out folds: random-forest importance does not find the stable features.</p></div>
+<div class="card o in" style="--i:1;"><p class="big o">Context</p><h3>The best concept model</h3><p class="small">keeps sign-stable weights on “plain background” (towards healthy), “in hand” and “studio” (towards diseased) in every fold.</p></div>
+<div class="card b in" style="--i:2;"><p class="big b">No gain</p><h3>Stable features only</h3><p class="small">L1-LR balanced accuracy: formula 0.64 → 0.63, k-means 0.60 → 0.61, CLIP concepts 0.76 → 0.58.</p></div>
+</div>
+<p class="lead" style="margin-top:56px;">Stability tells us which features mean the same thing everywhere. The other features still carry signal, but less of it is disease.</p>
+<aside>Selection used only the training sources to pick stable features, then refit and scored the held-out source. Concepts lose most because the context concepts it removes carry signal that happens to be shared between sources.</aside>
+</section>
